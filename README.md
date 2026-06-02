@@ -2,6 +2,8 @@
 
 Vitrine digital de joias em ouro 18K legítimo (750) para público masculino de alto padrão. Site cinematográfico com animações GSAP e scroll suave via Lenis.
 
+🔗 **[Visite o site](https://wtjoias.com.br/)** — https://wtjoias.com.br/
+
 ## 🎯 Marca & Conceito
 
 - **Posicionamento**: Grife de joias premium, banhadas a ouro 18K de alta qualidade
