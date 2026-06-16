@@ -1,0 +1,219 @@
+.section {
+  position: relative;
+  background: var(--bg);
+  overflow: hidden;
+  padding: clamp(5rem, 10vw, 8rem) clamp(1.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--border);
+}
+
+/* fundo dourado difuso vindo de baixo */
+.glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(201, 162, 76, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 30% at 15%  50%, rgba(201, 162, 76, 0.04) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 30% at 85%  50%, rgba(201, 162, 76, 0.04) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+/* ruído sutil de textura */
+.noise {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── eyebrow ── */
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: clamp(0.6rem, 0.8vw, 0.68rem);
+  font-weight: 600;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.8;
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+  will-change: opacity, transform;
+}
+
+/* ── linhas horizontais ── */
+.topLine,
+.botLine {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 162, 76, 0.18) 20%,
+    rgba(201, 162, 76, 0.55) 50%,
+    rgba(201, 162, 76, 0.18) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px rgba(201, 162, 76, 0.2);
+  will-change: opacity, transform;
+}
+
+/* ── row de stats ── */
+.statsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: clamp(2.5rem, 5vw, 4rem) 0;
+  gap: 0;
+}
+
+/* ── linha vertical entre stats ── */
+.vline {
+  flex-shrink: 0;
+  width: 1px;
+  height: clamp(80px, 12vw, 110px);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(201, 162, 76, 0.5) 30%,
+    rgba(201, 162, 76, 0.5) 70%,
+    transparent
+  );
+  transform-origin: top center;
+  will-change: opacity, transform;
+}
+
+/* ── grupo (stat + vline) ── */
+.statGroup {
+  display: contents;
+}
+
+/* ── card de stat ── */
+.stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.6rem, 1.2vw, 1rem);
+  padding: 0 clamp(1rem, 3vw, 3rem);
+  will-change: opacity, transform;
+}
+
+.numWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1em;
+  line-height: 1;
+}
+
+.num {
+  font-family: var(--font-title);
+  font-size: clamp(3.2rem, 7vw, 6rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  background: linear-gradient(
+    170deg,
+    #e8d08a 0%,
+    var(--gold) 45%,
+    #a8853a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  will-change: contents;
+}
+
+.suffix {
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 3vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(
+    170deg,
+    #e8d08a 0%,
+    var(--gold) 45%,
+    #a8853a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  padding-bottom: 0.1em;
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: clamp(0.62rem, 0.85vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  line-height: 1.6;
+  text-align: center;
+  white-space: pre-line;
+  margin: 0;
+}
+
+/* ── manifesto ── */
+.statement {
+  margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-family: var(--font-body);
+  font-size: clamp(0.65rem, 0.9vw, 0.78rem);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.3);
+  text-align: center;
+  line-height: 2;
+  will-change: opacity, transform;
+}
+
+.statementGold {
+  color: rgba(201, 162, 76, 0.7);
+}
+
+/* ── Tablet ── */
+@media (max-width: 900px) {
+  .num    { font-size: clamp(2.4rem, 7vw, 3.8rem); }
+  .suffix { font-size: clamp(1.1rem, 3vw, 1.8rem); }
+  .stat   { padding: 0 clamp(0.6rem, 2vw, 1.5rem); }
+}
+
+/* ── Mobile ── */
+@media (max-width: 580px) {
+  .statsRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .vline {
+    display: none;
+  }
+
+  .stat {
+    padding: clamp(1.2rem, 4vw, 1.8rem) clamp(0.5rem, 2vw, 1rem);
+    border: 1px solid rgba(201, 162, 76, 0.1);
+  }
+
+  .stat:nth-child(1) { border-right: none; border-bottom: none; }
+  .stat:nth-child(3) { border-right: none; border-top: none; }
+  .stat:nth-child(5) { border-bottom: none; }
+  .stat:nth-child(7) { border-top: none; }
+
+  .num    { font-size: clamp(2.8rem, 11vw, 3.8rem); }
+  .suffix { font-size: clamp(1.3rem, 5vw, 1.8rem); }
+
+  .statement { letter-spacing: 0.1em; }
+}

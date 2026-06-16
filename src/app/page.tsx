@@ -4,7 +4,7 @@ import ScrollCamera      from "@/components/ScrollCamera/ScrollCamera";
 import Galeria, { type Categoria } from "@/components/Galeria/Galeria";
 import WhatsAppCTA       from "@/components/WhatsAppCTA/WhatsAppCTA";
 import WhatsAppButton    from "@/components/WhatsAppButton/WhatsAppButton";
-import PromoNamorados    from "@/components/PromoNamorados/PromoNamorados";
+import MarcaNumeros      from "@/components/MarcaNumeros/MarcaNumeros";
 import AnuncioBanner     from "@/components/AnuncioBanner/AnuncioBanner";
 import VideoGaleria      from "@/components/VideoGaleria/VideoGaleria";
 import Footer            from "@/components/Footer/Footer";
@@ -201,8 +201,8 @@ export default function Page() {
         ]}
       />
 
-      {/* 02 — Promoção Dia dos Namorados */}
-      <PromoNamorados phone={WA_PHONE} igHandle="wtjoias18k" />
+      {/* 02 — Números da marca */}
+      <MarcaNumeros />
 
       {/* 03 — Conceito & Diferenciais */}
       <Conceito
