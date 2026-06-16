@@ -4,7 +4,7 @@
   z-index: 300;
   height: 46px;
   overflow: hidden;
-  background: linear-gradient(90deg, #120408 0%, #1e0810 40%, #1e0810 60%, #120408 100%);
+  background: linear-gradient(90deg, #080808 0%, #0f0e09 40%, #0f0e09 60%, #080808 100%);
   border-bottom: 1px solid rgba(201, 162, 76, 0.22);
   display: flex;
   align-items: stretch;
@@ -40,11 +40,11 @@
   line-height: 1;
 }
 
-.heart {
+.accent {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: #e8a0b0;
+  color: #e8d08a;
   font-family: var(--font-body);
 }
 

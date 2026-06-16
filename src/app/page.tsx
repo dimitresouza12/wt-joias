@@ -19,7 +19,6 @@ const MSG_CORDAO      = enc("Olá! Tenho interesse nos cordões e correntes banh
 const MSG_PINGENTE    = enc("Olá! Tenho interesse em pingentes e peças personalizadas banhadas a ouro 18k. Podem me mostrar os modelos disponíveis? #QueroPingente");
 const MSG_ACESSORIOS  = enc("Olá! Tenho interesse em pulseiras, anéis e dediras banhados a ouro 18k. Podem me mostrar os modelos disponíveis? #QueroAcessorios");
 const MSG_CONSULTOR   = enc("Olá! Acessei o site da WT Joias e gostaria de falar com um consultor para ver as peças banhadas a ouro 18k disponíveis.");
-const MSG_PROMO       = enc("Olá! Vi a promoção de Dia dos Namorados no site da WT Joias. Quero aproveitar os descontos especiais nos conjuntos femininos e kits masculinos. Podem me mostrar o que está disponível? #PromoNamorados");
 
 const cotar = (nome: string, tag: string) =>
   WA_BASE + enc(`Olá! Vi no site da WT Joias a peça '${nome}' banhada a ouro 18k e gostaria de saber se está disponível e o valor. ${tag}`);
@@ -173,8 +172,8 @@ const categorias: Categoria[] = [
 export default function Page() {
   return (
     <main>
-      {/* Faixa ticker — Promoção Dia dos Namorados */}
-      <AnuncioBanner ctaHref={WA_BASE + MSG_PROMO} />
+      {/* Faixa ticker */}
+      <AnuncioBanner ctaHref={WA_BASE + MSG_CATALOGO} />
 
       {/* 01 — Hero */}
       <Hero

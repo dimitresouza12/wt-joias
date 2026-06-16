@@ -10,14 +10,14 @@ if (typeof window !== "undefined") {
 }
 
 const ITEMS = [
-  "♥ DIA DOS NAMORADOS · 12/06",
-  "20% OFF NA LINHA FEMININA",
-  "KITS MASCULINOS COM DESCONTO",
-  "CONJUNTOS BANHADOS A OURO 18K E RÓDIO",
-  "♥ SURPREENDA QUEM VOCÊ AMA",
-  "20% OFF EM CONJUNTOS E KITS",
-  "VÁLIDO ATÉ 12/06 · ENQUANTO DURAR O ESTOQUE",
-  "♥ PRESENTES ÚNICOS E ESPECIAIS",
+  "✦ BANHADO A OURO 18K GENUÍNO",
+  "CORRENTES · PINGENTES · PULSEIRAS · BRACELETES",
+  "✦ ENVIO SEGURO PARA TODO O BRASIL",
+  "ACABAMENTO ESPELHADO PREMIUM",
+  "✦ ATENDIMENTO DIRETO PELO WHATSAPP",
+  "MODELOS EXCLUSIVOS EM ESTOQUE",
+  "✦ FOTOS REAIS DAS PEÇAS — SEM FILTRO",
+  "QUALIDADE QUE SE VÊ E SE SENTE",
 ];
 
 type Props = { ctaHref: string };
@@ -67,13 +67,13 @@ export default function AnuncioBanner({ ctaHref }: Props) {
         target="_blank"
         rel="noopener noreferrer"
         className={styles.link}
-        aria-label="Ver promoção Dia dos Namorados no WhatsApp"
+        aria-label="Ver catálogo WT Joias no WhatsApp"
       >
         <div ref={trackRef} className={styles.track}>
           {[...ITEMS, ...ITEMS].map((item, i) => (
             <span key={i} className={styles.item}>
               <span className={styles.dot} aria-hidden>·</span>
-              <span className={item.startsWith("♥") ? styles.heart : styles.text}>
+              <span className={item.startsWith("✦") ? styles.accent : styles.text}>
                 {item}
               </span>
             </span>
