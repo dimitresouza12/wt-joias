@@ -183,7 +183,7 @@ const categorias: Categoria[] = [
     eyebrow: "Dedeiras",
     title: "DEDEIRAS",
     description: "Anéis dedeira banhados a ouro 18k. Design marcante com cravejados e detalhes religiosos, para quem assina presença em cada gesto.",
-    group: "Acessórios",
+    group: "Dedeiras",
     pecas: range(4).map(dedeira),
   },
 ];
