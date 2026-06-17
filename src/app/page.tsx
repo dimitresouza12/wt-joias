@@ -91,6 +91,17 @@ const pulseiraFina = (n: number) => {
   };
 };
 
+const dedeira = (n: number) => {
+  const num = String(n).padStart(2, "0");
+  return {
+    src: `/dedeiras/dedeira-${num}.jpeg`,
+    alt: `Dedeira banhada a ouro 18k — modelo ${num}`,
+    name: `Dedeira · Modelo ${num}`,
+    detail: "Banhada a ouro 18k",
+    ctaHref: cotar(`Dedeira Modelo ${num}`, "#QueroAcessorios"),
+  };
+};
+
 // ── catálogo completo ─────────────────────────────────────────────────
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -167,6 +178,14 @@ const categorias: Categoria[] = [
       },
     ],
   },
+  {
+    id: "catalogo-dedeiras",
+    eyebrow: "Dedeiras",
+    title: "DEDEIRAS",
+    description: "Anéis dedeira banhados a ouro 18k. Design marcante com cravejados e detalhes religiosos, para quem assina presença em cada gesto.",
+    group: "Acessórios",
+    pecas: range(4).map(dedeira),
+  },
 ];
 
 export default function Page() {
@@ -193,6 +212,7 @@ export default function Page() {
               { label: "Pingentes",  href: "#catalogo-pingentes-p"     },
               { label: "Pulseiras",  href: "#catalogo-pulseiras-finas" },
               { label: "Braceletes", href: "#catalogo-braceletes"      },
+              { label: "Dedeiras",   href: "#catalogo-dedeiras"        },
             ],
           },
           { label: "Conceito",  href: "#conceito"  },
