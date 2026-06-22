@@ -91,6 +91,17 @@ const pulseiraFina = (n: number) => {
   };
 };
 
+const escapulario = (n: number) => {
+  const num = String(n).padStart(2, "0");
+  return {
+    src: `/escapularios/escapulario-${num}.jpeg`,
+    alt: `Escapulário banhado a ouro 18k — modelo ${num}`,
+    name: `Escapulário · Modelo ${num}`,
+    detail: "Banhado a ouro 18k",
+    ctaHref: cotar(`Escapulário Modelo ${num}`, "#QueroEscapulario"),
+  };
+};
+
 const dedeira = (n: number) => {
   const num = String(n).padStart(2, "0");
   return {
@@ -186,6 +197,14 @@ const categorias: Categoria[] = [
     group: "Dedeiras",
     pecas: range(4).map(dedeira),
   },
+  {
+    id: "catalogo-escapularios",
+    eyebrow: "Escapulários",
+    title: "ESCAPULÁRIOS",
+    description: "Escapulários banhados a ouro 18k. Fé e estilo unidos em peças de acabamento premium. Para quem carrega sua devoção com presença.",
+    group: "Escapulários",
+    pecas: range(8).map(escapulario),
+  },
 ];
 
 export default function Page() {
@@ -212,7 +231,8 @@ export default function Page() {
               { label: "Pingentes",  href: "#catalogo-pingentes-p"     },
               { label: "Pulseiras",  href: "#catalogo-pulseiras-finas" },
               { label: "Braceletes", href: "#catalogo-braceletes"      },
-              { label: "Dedeiras",   href: "#catalogo-dedeiras"        },
+              { label: "Dedeiras",     href: "#catalogo-dedeiras"        },
+              { label: "Escapulários", href: "#catalogo-escapularios"    },
             ],
           },
           { label: "Conceito",  href: "#conceito"  },
