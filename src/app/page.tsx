@@ -132,7 +132,7 @@ const categorias: Categoria[] = [
     title: "CORRENTES 4MM+",
     description: "Correntes com presença. Elos mais robustos, acabamento espelhado e fecho gaveta de segurança. Para quem quer ser visto.",
     group: "Correntes",
-    pecas: range(10).map(corrente4mm),
+    pecas: range(14).map(corrente4mm),
   },
   {
     id: "catalogo-pingentes-p",
