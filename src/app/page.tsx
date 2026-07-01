@@ -120,11 +120,11 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const categorias: Categoria[] = [
   {
     id: "catalogo-correntes-2mm",
-    eyebrow: "Mais Vendidas · 2mm",
-    title: "CORRENTES 2MM",
+    eyebrow: "Mais Vendidas · 1,5mm – 3mm",
+    title: "CORRENTES 1,5MM – 3MM",
     description: "As mais vendidas da casa. Correntes finas banhadas a ouro 18k, perfeitas para usar com pingentes ou soltas. Elo fino, caimento leve e presença garantida.",
     group: "Correntes",
-    pecas: range(11).map(corrente2mm),
+    pecas: range(13).map(corrente2mm),
   },
   {
     id: "catalogo-correntes-4mm",
@@ -136,8 +136,8 @@ const categorias: Categoria[] = [
   },
   {
     id: "catalogo-pingentes-p",
-    eyebrow: "Pingentes · Correntes até 2mm",
-    title: "PINGENTES FINOS",
+    eyebrow: "Pingentes P · Correntes até 2mm",
+    title: "PINGENTES P",
     description: "Coleção de pingentes delicados banhados a ouro 18k. Servem em correntes de até 2mm. Crucifixos, medalhas e peças cravejadas.",
     group: "Pingentes",
     pecas: range(22).map(pingenteP),
