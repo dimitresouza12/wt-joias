@@ -181,12 +181,85 @@
   transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease;
 }
 
-/* Link que cobre a foto inteira para abrir WhatsApp */
-.itemLink {
-  display: block;
+.itemImgWrapSelected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 14px 38px rgba(201, 162, 76, 0.25);
+}
+
+/* ── Botão de seleção (carrinho de cotação) ── */
+.selectBtn {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  top: 0.45rem;
+  left: 0.45rem;
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 5, 5, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(201, 162, 76, 0.3);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s ease, background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+.itemImgWrap:hover .selectBtn {
+  opacity: 1;
+}
+
+.selectBtn:hover {
+  background: rgba(5, 5, 5, 0.88);
+  color: var(--gold);
+  border-color: var(--gold);
+  transform: scale(1.08);
+}
+
+.selectBtnActive {
+  opacity: 1;
+  background: var(--gold);
+  color: var(--bg);
+  border-color: var(--gold);
+}
+
+.selectBtnActive:hover {
+  background: var(--gold-soft);
+  color: var(--bg);
+}
+
+@media (hover: none) {
+  .selectBtn { opacity: 1; }
+}
+
+/* Carrossel horizontal com scroll-snap — swipe no mobile, arraste no desktop */
+.itemScroller {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.itemScroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Cada slide é um link que cobre a foto inteira e abre o WhatsApp */
+.itemSlide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: block;
 }
 
 /* Botão expand — fica acima do link */
@@ -194,7 +267,7 @@
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
-  z-index: 2;
+  z-index: 4;
   width: 30px;
   height: 30px;
   display: flex;
@@ -243,6 +316,7 @@
 .itemOverlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -251,6 +325,74 @@
   opacity: 0;
   transition: opacity 0.4s ease;
   pointer-events: none;
+}
+
+/* ── Setas do carrossel (desktop, aparecem no hover) ── */
+.carouselNav {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  background: rgba(5, 5, 5, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(201, 162, 76, 0.3);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.itemImgWrap:hover .carouselNav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.carouselNav:hover {
+  background: rgba(5, 5, 5, 0.85);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.carouselPrev { left: 0.5rem; }
+.carouselNext { right: 0.5rem; }
+
+/* ── Dots de paginação do carrossel ── */
+.dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.6rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.dotActive {
+  background: var(--gold);
+  transform: scale(1.3);
 }
 
 .item:hover .itemOverlay {
@@ -382,9 +524,10 @@
   }
 }
 
-/* Expand sempre visível no touch */
+/* Expand sempre visível no touch; setas escondidas (swipe é o gesto natural) */
 @media (hover: none) {
   .expandBtn { opacity: 1; }
+  .carouselNav { display: none; }
 }
 
 /* ── Lightbox ─────────────────────────────────────────────────────── */
@@ -436,4 +579,57 @@
   color: var(--gold);
   border-color: var(--gold);
   background: rgba(5, 5, 5, 0.9);
+}
+
+/* ── Navegação do lightbox (múltiplas fotos) ── */
+.lightboxNav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  background: rgba(5, 5, 5, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.lightboxNav:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: rgba(5, 5, 5, 0.88);
+}
+
+.lightboxPrev { left: 0.9rem; }
+.lightboxNext { right: 0.9rem; }
+
+.lightboxDots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.lightboxDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.lightboxDotActive {
+  background: var(--gold);
 }

@@ -1,9 +1,11 @@
 import Hero              from "@/components/Hero/Hero";
 import Conceito          from "@/components/Conceito/Conceito";
+import Oferta            from "@/components/Oferta/Oferta";
 import ScrollCamera      from "@/components/ScrollCamera/ScrollCamera";
 import Galeria, { type Categoria } from "@/components/Galeria/Galeria";
 import WhatsAppCTA       from "@/components/WhatsAppCTA/WhatsAppCTA";
 import WhatsAppButton    from "@/components/WhatsAppButton/WhatsAppButton";
+import CarrinhoBar       from "@/components/CarrinhoBar/CarrinhoBar";
 import MarcaNumeros      from "@/components/MarcaNumeros/MarcaNumeros";
 import AnuncioBanner     from "@/components/AnuncioBanner/AnuncioBanner";
 import VideoGaleria      from "@/components/VideoGaleria/VideoGaleria";
@@ -19,6 +21,7 @@ const MSG_CORDAO      = enc("Olá! Tenho interesse nos cordões e correntes banh
 const MSG_PINGENTE    = enc("Olá! Tenho interesse em pingentes e peças personalizadas banhadas a ouro 18k. Podem me mostrar os modelos disponíveis? #QueroPingente");
 const MSG_ACESSORIOS  = enc("Olá! Tenho interesse em pulseiras, anéis e dediras banhados a ouro 18k. Podem me mostrar os modelos disponíveis? #QueroAcessorios");
 const MSG_CONSULTOR   = enc("Olá! Acessei o site da WT Joias e gostaria de falar com um consultor para ver as peças banhadas a ouro 18k disponíveis.");
+const MSG_OFERTA      = enc("Olá! Vi a oferta do site da WT Joias: na compra de uma corrente + pingente, a pulseira combinando sai com 20% de desconto. Podem me ajudar a montar meu conjunto? #QueroOferta");
 
 const cotar = (nome: string, tag: string) =>
   WA_BASE + enc(`Olá! Vi no site da WT Joias a peça '${nome}' banhada a ouro 18k e gostaria de saber se está disponível e o valor. ${tag}`);
@@ -36,16 +39,41 @@ const corrente2mm = (n: number) => {
   };
 };
 
-const corrente4mm = (n: number) => {
-  const num = String(n).padStart(2, "0");
-  return {
-    src: `/correntes-4mm/corrente-4mm-${num}.jpeg`,
-    alt: `Corrente 4mm+ banhada a ouro 18k — modelo ${num}`,
-    name: `Corrente 4mm+ · Modelo ${num}`,
-    detail: "Banhada a ouro 18k",
-    ctaHref: cotar(`Corrente 4mm+ Modelo ${num}`, "#QueroCorrente"),
-  };
+type Corrente4mmModelo = {
+  slug: string;
+  nome: string;
+  detalhe?: string;
+  fotos: number;
 };
+
+const CORRENTES_4MM_MODELOS: Corrente4mmModelo[] = [
+  { slug: "meia-cana",                 nome: "Meia Cana 4mm",                                          fotos: 2 },
+  { slug: "grummet-dupla",             nome: "Grummet Dupla 4mm",                                      fotos: 2 },
+  { slug: "piastrine-cruz-amarrado",   nome: "Piastrine 4mm + Cruz Amarrado",                          fotos: 2 },
+  { slug: "peruana",                   nome: "Peruana 4mm",                                            fotos: 2 },
+  { slug: "grummet-boi-nelore",        nome: "Grummet 4mm + Boi Nelore",                               fotos: 2 },
+  { slug: "cadeado-duplo-cristo",      nome: "Cadeado Duplo 4mm + Pingente Cristo na Cruz",             fotos: 2 },
+  { slug: "cadeado-nsenhora-cravejado",nome: "Corrente Cadeado 4mm + Pingente Nossa Senhora Cravejado", fotos: 2 },
+  { slug: "elo-alongado-cruz-amarrado",nome: "Elo Alongado 4mm + Cruz Amarrado",                       fotos: 2 },
+  { slug: "tijolinho",                 nome: "Tijolinho 4mm",                                          fotos: 2 },
+  { slug: "flat",                      nome: "Flat 4mm",                                               fotos: 2 },
+  { slug: "tijolinho-cubo-alongado",   nome: "Tijolinho Cubo Alongado 4mm",                            fotos: 2 },
+];
+
+const corrente4mmPecas = CORRENTES_4MM_MODELOS.map((modelo) => {
+  const images = Array.from({ length: modelo.fotos }, (_, i) => {
+    const foto = String(i + 1).padStart(2, "0");
+    return `/correntes-4mm/corrente-4mm-${modelo.slug}-${foto}.jpeg`;
+  });
+  return {
+    src: images[0],
+    images,
+    alt: `${modelo.nome} banhada a ouro 18k`,
+    name: modelo.nome,
+    detail: modelo.detalhe ?? "Banhada a ouro 18k",
+    ctaHref: cotar(modelo.nome, "#QueroCorrente"),
+  };
+});
 
 const pingenteP = (n: number) => {
   const num = String(n).padStart(2, "0");
@@ -132,7 +160,7 @@ const categorias: Categoria[] = [
     title: "CORRENTES 4MM+",
     description: "Correntes com presença. Elos mais robustos, acabamento espelhado e fecho gaveta de segurança. Para quem quer ser visto.",
     group: "Correntes",
-    pecas: range(14).map(corrente4mm),
+    pecas: corrente4mmPecas,
   },
   {
     id: "catalogo-pingentes-p",
@@ -243,6 +271,9 @@ export default function Page() {
       {/* 02 — Números da marca */}
       <MarcaNumeros />
 
+      {/* 02.5 — Oferta: Corrente + Pingente = Pulseira 20% OFF */}
+      <Oferta ctaHref={WA_BASE + MSG_OFERTA} />
+
       {/* 03 — Conceito & Diferenciais */}
       <Conceito
         eyebrow="O Conceito"
@@ -320,6 +351,9 @@ export default function Page() {
         phone={WA_PHONE}
         message="Olá! Acessei o site da WT Joias e gostaria de falar com um consultor para ver as peças banhadas a ouro 18k disponíveis."
       />
+
+      {/* Barra de seleção múltipla (carrinho de cotação) */}
+      <CarrinhoBar phone={WA_PHONE} />
 
       {/* Rodapé */}
       <Footer />

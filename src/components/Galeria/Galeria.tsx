@@ -5,6 +5,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import { useCarrinho } from "@/context/CarrinhoContext";
 import styles from "./Galeria.module.css";
 
 if (typeof window !== "undefined") {
@@ -13,6 +14,7 @@ if (typeof window !== "undefined") {
 
 export type Peca = {
   src: string;
+  images?: string[];
   alt: string;
   name: string;
   detail?: string;
@@ -37,9 +39,24 @@ type Props = {
 };
 
 /* ── Lightbox ──────────────────────────────────────────────────────── */
-function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+function Lightbox({
+  images,
+  alt,
+  initialIndex,
+  onClose,
+}: {
+  images: string[];
+  alt: string;
+  initialIndex: number;
+  onClose: () => void;
+}) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const imgRef     = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(initialIndex);
+  const multi = images.length > 1;
+
+  const prev = useCallback(() => setIndex((i) => (i - 1 + images.length) % images.length), [images.length]);
+  const next = useCallback(() => setIndex((i) => (i + 1) % images.length), [images.length]);
 
   /* Entrada GSAP */
   useEffect(() => {
@@ -50,12 +67,16 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
     gsap.fromTo(img,     { scale: 0.88, opacity: 0 },   { scale: 1, opacity: 1, duration: 0.42, ease: "power3.out" });
   }, []);
 
-  /* ESC fecha */
+  /* ESC fecha, setas navegam */
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (multi && e.key === "ArrowRight") next();
+      if (multi && e.key === "ArrowLeft") prev();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, multi, next, prev]);
 
   return (
     <div ref={overlayRef} className={styles.lightboxOverlay} onClick={onClose} role="dialog" aria-modal>
@@ -65,13 +86,33 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
         onClick={(e) => e.stopPropagation()}
       >
         <Image
-          src={src}
+          src={images[index]}
           alt={alt}
           fill
           sizes="(max-width: 768px) 100vw, 90vw"
           style={{ objectFit: "contain" }}
           priority
         />
+
+        {multi && (
+          <>
+            <button className={`${styles.lightboxNav} ${styles.lightboxPrev}`} onClick={prev} aria-label="Foto anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <button className={`${styles.lightboxNav} ${styles.lightboxNext}`} onClick={next} aria-label="Próxima foto">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+            <div className={styles.lightboxDots}>
+              {images.map((_, i) => (
+                <span key={i} className={`${styles.lightboxDot} ${i === index ? styles.lightboxDotActive : ""}`} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
       <button className={styles.lightboxClose} onClick={onClose} aria-label="Fechar">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -91,9 +132,12 @@ export default function Galeria({
 }: Props) {
   const root = useRef<HTMLElement>(null);
   const [activeGroup, setActiveGroup] = useState<string>("todos");
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ images: string[]; alt: string; index: number } | null>(null);
 
-  const openLightbox  = useCallback((src: string, alt: string) => setLightbox({ src, alt }), []);
+  const openLightbox  = useCallback(
+    (images: string[], alt: string, index: number) => setLightbox({ images, alt, index }),
+    []
+  );
   const closeLightbox = useCallback(() => setLightbox(null), []);
 
   const groups: { key: string; label: string }[] = [
@@ -138,7 +182,12 @@ export default function Galeria({
   return (
     <>
       {lightbox && (
-        <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={closeLightbox} />
+        <Lightbox
+          images={lightbox.images}
+          alt={lightbox.alt}
+          initialIndex={lightbox.index}
+          onClose={closeLightbox}
+        />
       )}
 
       <section ref={root} className={styles.section} id="catalogo">
@@ -185,7 +234,7 @@ function CategoryBlock({
 }: {
   cat: Categoria;
   initialCount: number;
-  onExpand: (src: string, alt: string) => void;
+  onExpand: (images: string[], alt: string, index: number) => void;
 }) {
   const blockRef = useRef<HTMLDivElement>(null);
   const extraRef = useRef<HTMLDivElement>(null);
@@ -251,14 +300,14 @@ function CategoryBlock({
 
       <div className={`${styles.grid} ${styles.initialGrid}`}>
         {initialPecas.map((p, i) => (
-          <PecaCard key={`${cat.id}-init-${i}`} p={p} onExpand={onExpand} />
+          <PecaCard key={`${cat.id}-init-${i}`} p={p} group={cat.group} onExpand={onExpand} />
         ))}
       </div>
 
       {expanded && extraPecas.length > 0 && (
         <div ref={extraRef} className={`${styles.grid} ${styles.extraGrid}`}>
           {extraPecas.map((p, i) => (
-            <PecaCard key={`${cat.id}-extra-${i}`} p={p} onExpand={onExpand} />
+            <PecaCard key={`${cat.id}-extra-${i}`} p={p} group={cat.group} onExpand={onExpand} />
           ))}
         </div>
       )}
@@ -283,39 +332,128 @@ function CategoryBlock({
 /* ── PecaCard ──────────────────────────────────────────────────────── */
 function PecaCard({
   p,
+  group,
   onExpand,
 }: {
   p: Peca;
-  onExpand: (src: string, alt: string) => void;
+  group?: string;
+  onExpand: (images: string[], alt: string, index: number) => void;
 }) {
+  const images = p.images && p.images.length > 0 ? p.images : [p.src];
+  const multi  = images.length > 1;
+
+  const { toggle, isSelected } = useCarrinho();
+  const selected = isSelected(p.ctaHref);
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    setActive(Math.round(el.scrollLeft / el.clientWidth));
+  }, []);
+
+  const goTo = useCallback((i: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  }, []);
+
   return (
     <div className={styles.item}>
-      <div className={styles.itemImgWrap}>
-        {/* Link principal → WhatsApp */}
-        <a
-          href={p.ctaHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.itemLink}
-          aria-label={`Cotar ${p.name} no WhatsApp`}
+      <div className={`${styles.itemImgWrap} ${selected ? styles.itemImgWrapSelected : ""}`}>
+        <div
+          ref={scrollerRef}
+          className={styles.itemScroller}
+          onScroll={multi ? handleScroll : undefined}
         >
-          <Image
-            src={p.src}
-            alt={p.alt}
-            fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-            className={styles.itemImg}
-            style={{ objectFit: "cover" }}
-          />
-          <div className={styles.itemOverlay}>
-            <span className={styles.itemOverlayText}>Cotar no WhatsApp →</span>
-          </div>
-        </a>
+          {images.map((src, i) => (
+            <a
+              key={src}
+              href={p.ctaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.itemSlide}
+              aria-label={`Cotar ${p.name} no WhatsApp`}
+            >
+              <Image
+                src={src}
+                alt={p.alt}
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                className={styles.itemImg}
+                style={{ objectFit: "cover" }}
+                priority={i === 0}
+              />
+            </a>
+          ))}
+        </div>
 
-        {/* Botão expandir — fora do <a> para não conflitar */}
+        <div className={styles.itemOverlay}>
+          <span className={styles.itemOverlayText}>Cotar no WhatsApp →</span>
+        </div>
+
+        {/* Selecionar para o carrinho de cotação */}
+        <button
+          className={`${styles.selectBtn} ${selected ? styles.selectBtnActive : ""}`}
+          onClick={() =>
+            toggle({ id: p.ctaHref, name: p.name, detail: p.detail, group })
+          }
+          aria-label={selected ? `Remover ${p.name} da seleção` : `Selecionar ${p.name}`}
+          aria-pressed={selected}
+        >
+          {selected ? (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          )}
+        </button>
+
+        {multi && (
+          <>
+            <button
+              className={`${styles.carouselNav} ${styles.carouselPrev}`}
+              onClick={(e) => { e.preventDefault(); goTo((active - 1 + images.length) % images.length); }}
+              aria-label="Foto anterior"
+              tabIndex={-1}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <button
+              className={`${styles.carouselNav} ${styles.carouselNext}`}
+              onClick={(e) => { e.preventDefault(); goTo((active + 1) % images.length); }}
+              aria-label="Próxima foto"
+              tabIndex={-1}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+
+            <div className={styles.dots}>
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  className={`${styles.dot} ${i === active ? styles.dotActive : ""}`}
+                  onClick={(e) => { e.preventDefault(); goTo(i); }}
+                  aria-label={`Ver foto ${i + 1} de ${p.name}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Botão expandir — fora do link para não conflitar */}
         <button
           className={styles.expandBtn}
-          onClick={() => onExpand(p.src, p.alt)}
+          onClick={() => onExpand(images, p.alt, active)}
           aria-label="Ver em tela cheia"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

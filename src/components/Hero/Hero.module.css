@@ -133,6 +133,8 @@
   margin: 0;
   max-width: 20ch;
   text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .wordWrap {
@@ -446,6 +448,11 @@
   .nav { display: none; }
   .burger { display: flex; }
   .scrollLine { height: 40px; }
-  .headline { font-size: clamp(1.9rem, 9vw, 2.8rem); }
+  .headline { font-size: clamp(1.6rem, 7.2vw, 2.8rem); }
   .eyebrow { font-size: 0.6rem; letter-spacing: 0.32em; padding: 0.45rem 0.85rem; }
+}
+
+/* Telas muito estreitas (iPhone SE etc.) — evita quebra no meio da palavra "REGISTRADA" */
+@media (max-width: 360px) {
+  .headline { font-size: clamp(1.4rem, 7vw, 2.8rem); }
 }

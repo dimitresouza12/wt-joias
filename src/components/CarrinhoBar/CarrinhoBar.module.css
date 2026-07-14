@@ -1,0 +1,161 @@
+.bar {
+  position: fixed;
+  left: clamp(1rem, 3vw, 1.5rem);
+  right: clamp(1rem, 3vw, 1.5rem);
+  bottom: clamp(1rem, 2.5vw, 1.5rem);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: rgba(10, 10, 10, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.85rem 1.1rem;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.55), 0 0 24px rgba(201, 162, 76, 0.12);
+  max-width: 720px;
+  margin: 0 auto;
+  /* padding extra à direita para não colidir com o botão flutuante do WhatsApp */
+  padding-right: clamp(4.5rem, 10vw, 6rem);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.count {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--bg);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  padding: 0.3rem 0.4rem 0.3rem 0.7rem;
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chipRemove {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.6rem;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.chipRemove:hover {
+  color: var(--bg);
+  background: var(--gold);
+}
+
+.chipMore {
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.clear {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+  transition: color 0.25s ease;
+}
+
+.clear:hover {
+  color: var(--white);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--gold);
+  padding: 0.65rem 1.1rem;
+  border-radius: 4px;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cta:hover {
+  background: var(--gold-soft);
+  box-shadow: 0 0 20px rgba(201, 162, 76, 0.4);
+}
+
+@media (max-width: 640px) {
+  .bar {
+    /* sobe a barra inteira para não colidir com o botão flutuante do WhatsApp */
+    bottom: clamp(5.75rem, 20vw, 6.5rem);
+    padding: 0.75rem 0.9rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chips {
+    display: none;
+  }
+
+  .actions {
+    justify-content: space-between;
+  }
+}

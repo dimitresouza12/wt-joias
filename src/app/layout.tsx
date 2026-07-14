@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, Inter, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import LenisProvider from "@/components/LenisProvider/LenisProvider";
+import { CarrinhoProvider } from "@/context/CarrinhoContext";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -84,7 +85,9 @@ export default function RootLayout({
       className={`${syne.variable} ${inter.variable} ${cormorant.variable}`}
     >
       <body>
-        <LenisProvider>{children}</LenisProvider>
+        <CarrinhoProvider>
+          <LenisProvider>{children}</LenisProvider>
+        </CarrinhoProvider>
       </body>
     </html>
   );
