@@ -250,7 +250,6 @@ export default function Page() {
         ctaLabel="VER CATÁLOGO COMPLETO NO WHATSAPP"
         ctaHref={WA_BASE + MSG_CATALOGO}
         navLinks={[
-          { label: "Coleção",   href: "#colecao"   },
           {
             label: "Catálogo",
             href:  "#catalogo",
@@ -263,18 +262,22 @@ export default function Page() {
               { label: "Escapulários", href: "#catalogo-escapularios"    },
             ],
           },
+          { label: "Coleção",   href: "#colecao"   },
           { label: "Conceito",  href: "#conceito"  },
           { label: "Cotar",     href: "#consultor" },
         ]}
       />
 
-      {/* 02 — Números da marca */}
+      {/* 02 — Catálogo completo com fotos — logo após o Hero para reduzir rolagem até as peças */}
+      <Galeria categorias={categorias} />
+
+      {/* 03 — Números da marca */}
       <MarcaNumeros />
 
-      {/* 02.5 — Oferta: Corrente + Pingente = Pulseira 20% OFF */}
+      {/* 04 — Oferta: Corrente + Pingente = Pulseira 20% OFF */}
       <Oferta ctaHref={WA_BASE + MSG_OFERTA} />
 
-      {/* 03 — Conceito & Diferenciais */}
+      {/* 05 — Conceito & Diferenciais */}
       <Conceito
         eyebrow="O Conceito"
         title="ESTILO QUE SE PROVA EM CADA DETALHE."
@@ -298,7 +301,7 @@ export default function Page() {
         ]}
       />
 
-      {/* 04 — Vitrine cinematográfica */}
+      {/* 06 — Vitrine cinematográfica */}
       <ScrollCamera
         sectionId="colecao"
         sectionTitle="COLEÇÃO"
@@ -331,13 +334,10 @@ export default function Page() {
         }}
       />
 
-      {/* 05 — Catálogo completo com fotos */}
-      <Galeria categorias={categorias} />
-
-      {/* 06 — Vídeos das peças */}
+      {/* 07 — Vídeos das peças */}
       <VideoGaleria />
 
-      {/* 07 — CTA Final */}
+      {/* 08 — CTA Final */}
       <WhatsAppCTA
         phone={WA_PHONE}
         message="Olá! Acessei o site da WT Joias e gostaria de falar com um consultor para ver as peças banhadas a ouro 18k disponíveis."
