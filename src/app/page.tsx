@@ -52,41 +52,34 @@ const corrente2mmPecas = CORRENTES_2MM_MODELOS.map((modelo) => ({
   ctaHref: cotar(modelo.nome, "#QueroCorrente"),
 }));
 
-type Corrente4mmModelo = {
-  slug: string;
-  nome: string;
-  detalhe?: string;
-  fotos: number;
-};
-
-const CORRENTES_4MM_MODELOS: Corrente4mmModelo[] = [
-  { slug: "meia-cana",                 nome: "Meia Cana 4mm",                                          fotos: 2 },
-  { slug: "grummet-dupla",             nome: "Grummet Dupla 4mm",                                      fotos: 2 },
-  { slug: "piastrine-cruz-amarrado",   nome: "Piastrine 4mm + Cruz Amarrado",                          fotos: 2 },
-  { slug: "peruana",                   nome: "Peruana 4mm",                                            fotos: 2 },
-  { slug: "grummet-boi-nelore",        nome: "Grummet 4mm + Boi Nelore",                               fotos: 2 },
-  { slug: "cadeado-duplo-cristo",      nome: "Cadeado Duplo 4mm + Pingente Cristo na Cruz",             fotos: 2 },
-  { slug: "cadeado-nsenhora-cravejado",nome: "Corrente Cadeado 4mm + Pingente Nossa Senhora Cravejado", fotos: 2 },
-  { slug: "elo-alongado-cruz-amarrado",nome: "Elo Alongado 4mm + Cruz Amarrado",                       fotos: 2 },
-  { slug: "tijolinho",                 nome: "Tijolinho 4mm",                                          fotos: 2 },
-  { slug: "flat",                      nome: "Flat 4mm",                                               fotos: 2 },
-  { slug: "tijolinho-cubo-alongado",   nome: "Tijolinho Cubo Alongado 4mm",                            fotos: 2 },
+const CORRENTES_4MM_MODELOS: CorrenteModelo[] = [
+  { slug: "cartier-4mm",         nome: "Cartier 4mm" },
+  { slug: "cartier-5mm",         nome: "Cartier 5mm" },
+  { slug: "tijolinho-cubo",      nome: "Tijolinho Cubo 4mm" },
+  { slug: "tijolinho-5mm",       nome: "Tijolinho 5mm" },
+  { slug: "tijolinho-38mm",      nome: "Tijolinho 3,8mm" },
+  { slug: "tijolinho-alongado",  nome: "Tijolinho Alongado 4mm" },
+  { slug: "elos-trancados-8mm",  nome: "Elos Trançados 8mm" },
+  { slug: "elos-trancados-5mm",  nome: "Elos Trançados 5mm" },
+  { slug: "flat",                nome: "Flat 4mm" },
+  { slug: "elo-longo",           nome: "Elo Longo 4mm" },
+  { slug: "cadeado-8mm",         nome: "Cadeado 8mm" },
+  { slug: "cadeado",             nome: "Cadeado 4mm" },
+  { slug: "cadeado-duplo",       nome: "Cadeado Duplo 4mm" },
+  { slug: "meia-cana",           nome: "Meia Cana 4mm" },
+  { slug: "grummet-dupla",       nome: "Grummet Dupla 4mm" },
+  { slug: "grummet",             nome: "Grummet 4mm" },
+  { slug: "peruana",             nome: "Peruana 4mm" },
+  { slug: "piastrine",           nome: "Piastrine 4mm" },
 ];
 
-const corrente4mmPecas = CORRENTES_4MM_MODELOS.map((modelo) => {
-  const images = Array.from({ length: modelo.fotos }, (_, i) => {
-    const foto = String(i + 1).padStart(2, "0");
-    return `/correntes-4mm/corrente-4mm-${modelo.slug}-${foto}.jpeg`;
-  });
-  return {
-    src: images[0],
-    images,
-    alt: `${modelo.nome} banhada a ouro 18k`,
-    name: modelo.nome,
-    detail: modelo.detalhe ?? "Banhada a ouro 18k",
-    ctaHref: cotar(modelo.nome, "#QueroCorrente"),
-  };
-});
+const corrente4mmPecas = CORRENTES_4MM_MODELOS.map((modelo) => ({
+  src: `/correntes-4mm/corrente-4mm-${modelo.slug}.jpeg`,
+  alt: `${modelo.nome} banhada a ouro 18k`,
+  name: modelo.nome,
+  detail: modelo.detalhe ?? "Banhada a ouro 18k",
+  ctaHref: cotar(modelo.nome, "#QueroCorrente"),
+}));
 
 const pingenteP = (n: number) => {
   const num = String(n).padStart(2, "0");
