@@ -28,16 +28,29 @@ const cotar = (nome: string, tag: string) =>
 
 // ── helpers para gerar itens de catálogo ─────────────────────────────
 
-const corrente2mm = (n: number) => {
-  const num = String(n).padStart(2, "0");
-  return {
-    src: `/correntes-2mm/corrente-2mm-${num}.jpeg`,
-    alt: `Corrente 2mm banhada a ouro 18k — modelo ${num}`,
-    name: `Corrente 2mm · Modelo ${num}`,
-    detail: "Banhada a ouro 18k",
-    ctaHref: cotar(`Corrente 2mm Modelo ${num}`, "#QueroCorrente"),
-  };
-};
+type CorrenteModelo = { slug: string; nome: string; detalhe?: string };
+
+const CORRENTES_2MM_MODELOS: CorrenteModelo[] = [
+  { slug: "veneziana",     nome: "Veneziana 1mm" },
+  { slug: "trevo-preto",   nome: "Trevo Preto 1,5mm" },
+  { slug: "tijolinho",     nome: "Tijolinho 1,5mm" },
+  { slug: "baiana",        nome: "Baiana 2mm" },
+  { slug: "cadeado",       nome: "Cadeado 2mm" },
+  { slug: "elo-alongado",  nome: "Elo Alongado 2mm" },
+  { slug: "grummet",       nome: "Grummet 2mm" },
+  { slug: "grummet-3x1",   nome: "Grummet 3x1 2mm" },
+  { slug: "piastrine",     nome: "Piastrine 2mm" },
+  { slug: "cadeado-duplo", nome: "Cadeado Duplo 2,5mm" },
+  { slug: "grummet-dupla", nome: "Grummet Dupla 3mm" },
+];
+
+const corrente2mmPecas = CORRENTES_2MM_MODELOS.map((modelo) => ({
+  src: `/correntes-2mm/corrente-2mm-${modelo.slug}.jpeg`,
+  alt: `${modelo.nome} banhada a ouro 18k`,
+  name: modelo.nome,
+  detail: modelo.detalhe ?? "Banhada a ouro 18k",
+  ctaHref: cotar(modelo.nome, "#QueroCorrente"),
+}));
 
 type Corrente4mmModelo = {
   slug: string;
@@ -148,11 +161,11 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const categorias: Categoria[] = [
   {
     id: "catalogo-correntes-2mm",
-    eyebrow: "Mais Vendidas · 1,5mm – 3mm",
-    title: "CORRENTES 1,5MM – 3MM",
+    eyebrow: "Mais Vendidas · 1mm – 3mm",
+    title: "CORRENTES 1MM – 3MM",
     description: "As mais vendidas da casa. Correntes finas banhadas a ouro 18k, perfeitas para usar com pingentes ou soltas. Elo fino, caimento leve e presença garantida.",
     group: "Correntes",
-    pecas: range(13).map(corrente2mm),
+    pecas: corrente2mmPecas,
   },
   {
     id: "catalogo-correntes-4mm",
@@ -306,7 +319,7 @@ export default function Page() {
         sectionId="colecao"
         sectionTitle="COLEÇÃO"
         card1={{
-          src: "/correntes-2mm/corrente-2mm-01.jpeg",
+          src: "/correntes-2mm/corrente-2mm-veneziana.jpeg",
           alt: "Correntes e cordões banhados a ouro 18k",
           badge: "Cordões & Correntes",
           name: "PRESENÇA INCONFUNDÍVEL",
