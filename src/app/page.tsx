@@ -1,6 +1,7 @@
 import Hero              from "@/components/Hero/Hero";
 import Conceito          from "@/components/Conceito/Conceito";
 import Oferta            from "@/components/Oferta/Oferta";
+import CatalogoCTA       from "@/components/CatalogoCTA/CatalogoCTA";
 import ScrollCamera      from "@/components/ScrollCamera/ScrollCamera";
 import Galeria, { type Categoria } from "@/components/Galeria/Galeria";
 import WhatsAppCTA       from "@/components/WhatsAppCTA/WhatsAppCTA";
@@ -35,7 +36,7 @@ const CORRENTES_2MM_MODELOS: CorrenteModelo[] = [
   { slug: "trevo-preto",   nome: "Trevo Preto 1,5mm" },
   { slug: "tijolinho",     nome: "Tijolinho 1,5mm" },
   { slug: "baiana",        nome: "Baiana 2mm" },
-  { slug: "cadeado",       nome: "Cadeado 2mm" },
+  { slug: "cadeado",       nome: "Cadeado 3mm" },
   { slug: "elo-alongado",  nome: "Elo Alongado 2mm" },
   { slug: "grummet",       nome: "Grummet 2mm" },
   { slug: "grummet-3x1",   nome: "Grummet 3x1 2mm" },
@@ -253,8 +254,6 @@ export default function Page() {
         lines={["O BRILHO DO OURO 18K.", "SUA MARCA REGISTRADA."]}
         goldLineIndex={1}
         subHeadline="Cordões, pulseiras e anéis com acabamento premium, banhados a ouro 18k. Peças com estilo e qualidade para quem valoriza presença. Escolha seu modelo."
-        ctaLabel="VER CATÁLOGO COMPLETO NO WHATSAPP"
-        ctaHref={WA_BASE + MSG_CATALOGO}
         navLinks={[
           {
             label: "Catálogo",
@@ -276,6 +275,9 @@ export default function Page() {
 
       {/* 02 — Catálogo completo com fotos — logo após o Hero para reduzir rolagem até as peças */}
       <Galeria categorias={categorias} />
+
+      {/* 02.1 — CTA "ver catálogo completo" — só depois do cliente navegar pelo catálogo do site */}
+      <CatalogoCTA ctaHref={WA_BASE + MSG_CATALOGO} />
 
       {/* 03 — Números da marca */}
       <MarcaNumeros />

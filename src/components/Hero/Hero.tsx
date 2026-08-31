@@ -19,8 +19,6 @@ type HeroProps = {
   lines?: string[];
   goldLineIndex?: number;
   subHeadline?: string;
-  ctaLabel?: string;
-  ctaHref?: string;
   navLinks?: NavLink[];
 };
 
@@ -29,8 +27,6 @@ export default function Hero({
   lines = ["O PODER DO OURO 18K.", "SUA MARCA REGISTRADA."],
   goldLineIndex = 1,
   subHeadline = "Cordões, pulseiras e anéis imponentes projetados para quem não aceita menos que o topo. Peças legítimas com garantia eterna de autenticidade. Escolha seu estilo.",
-  ctaLabel = "VER CATÁLOGO COMPLETO NO WHATSAPP",
-  ctaHref = "#",
   navLinks = [
     { label: "Coleção",  href: "#colecao"   },
     { label: "Conceito", href: "#conceito"  },
@@ -138,7 +134,6 @@ export default function Hero({
       const eyebrow    = scope.querySelector<HTMLElement>(`.${styles.eyebrow}`);
       const words      = scope.querySelectorAll<HTMLElement>(`.${styles.word}`);
       const sub        = scope.querySelector<HTMLElement>(`.${styles.sub}`);
-      const cta        = scope.querySelector<HTMLElement>(`.${styles.cta}`);
       const scrollEl   = scope.querySelector<HTMLElement>(`.${styles.scroll}`);
       const scrollLine = scope.querySelector<HTMLElement>(`.${styles.scrollLine}`);
 
@@ -147,7 +142,6 @@ export default function Hero({
       gsap.set(eyebrow,  { opacity: 0, y: 24 });
       gsap.set(words,    { clipPath: "inset(100% 0 0 0)" });
       gsap.set(sub,      { opacity: 0, y: 28 });
-      gsap.set(cta,      { opacity: 0, y: 24 });
       gsap.set(scrollEl, { opacity: 0 });
 
       const tl = gsap.timeline({
@@ -165,25 +159,12 @@ export default function Hero({
           onComplete() { gsap.set(words, { clearProps: "will-change" }); },
         }, "-=0.3")
         .to(sub,      { opacity: 1, y: 0, duration: 0.85 }, "-=0.45")
-        .to(cta,      { opacity: 1, y: 0, duration: 0.8  }, "-=0.4")
         .to(scrollEl, { opacity: 1, duration: 0.7 }, "-=0.35");
 
       const pulse = gsap.fromTo(
         scrollLine,
         { opacity: 0.3 },
         { opacity: 0.85, duration: 2, ease: "sine.inOut", yoyo: true, repeat: -1 },
-      );
-
-      const ctaGlow = gsap.fromTo(
-        cta,
-        { "--cta-glow": "0.35" },
-        {
-          "--cta-glow": "0.85",
-          duration: 2.2,
-          ease: "sine.inOut",
-          yoyo: true,
-          repeat: -1,
-        },
       );
 
       const fadeOut = gsap.to(scrollEl, {
@@ -194,7 +175,6 @@ export default function Hero({
 
       return () => {
         pulse.kill();
-        ctaGlow.kill();
         fadeOut.scrollTrigger?.kill();
         fadeOut.kill();
       };
@@ -313,18 +293,6 @@ export default function Hero({
         </h1>
 
         <p className={styles.sub}>{subHeadline}</p>
-
-        <a
-          href={ctaHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.cta}
-        >
-          <span className={styles.ctaInner}>
-            {ctaLabel}
-            <span className={styles.ctaArrow} aria-hidden>→</span>
-          </span>
-        </a>
       </div>
 
       <div className={styles.scroll}>
