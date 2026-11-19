@@ -63,7 +63,7 @@ export default function AnuncioBanner({ ctaHref }: Props) {
   if (gone) return null;
 
   return (
-    <div ref={root} className={styles.banner}>
+    <div ref={root} className={`${styles.banner} tema-escuro`}>
       <a
         href={ctaHref}
         target="_blank"

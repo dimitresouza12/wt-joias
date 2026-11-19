@@ -79,7 +79,7 @@ function Lightbox({
   }, [onClose, multi, next, prev]);
 
   return (
-    <div ref={overlayRef} className={styles.lightboxOverlay} onClick={onClose} role="dialog" aria-modal>
+    <div ref={overlayRef} className={`${styles.lightboxOverlay} tema-escuro`} onClick={onClose} role="dialog" aria-modal>
       <div
         ref={imgRef}
         className={styles.lightboxImgWrap}

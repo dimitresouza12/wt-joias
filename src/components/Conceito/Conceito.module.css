@@ -14,7 +14,7 @@
   left: clamp(1.5rem, 5vw, 4rem);
   width: 60px;
   height: 2px;
-  background: var(--gold);
+  background: var(--gold-fill);
   box-shadow: 0 0 18px var(--gold-glow);
 }
 
@@ -32,7 +32,7 @@
 }
 
 .inner {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   position: relative;
   z-index: 1;
@@ -62,7 +62,7 @@
   text-transform: uppercase;
   letter-spacing: -0.02em;
   line-height: 1.05;
-  color: var(--white);
+  color: var(--ink);
   margin: 0 0 1.25rem;
 }
 
@@ -96,7 +96,7 @@
 }
 
 .card:hover {
-  background: #1e1e1e;
+  background: var(--surface2);
 }
 
 /* barra dourada no hover */
@@ -107,7 +107,7 @@
   left: 0;
   width: 2px;
   height: 0;
-  background: var(--gold);
+  background: var(--gold-fill);
   transition: height 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
@@ -136,7 +136,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--white);
+  color: var(--ink);
   margin: 0;
 }
 

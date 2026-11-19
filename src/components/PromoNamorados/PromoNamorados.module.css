@@ -65,7 +65,7 @@
   letter-spacing: 0.02em;
   line-height: 1.06;
   text-transform: uppercase;
-  color: var(--white);
+  color: var(--ink);
   margin-bottom: 32px;
 }
 
@@ -336,7 +336,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--white);
+  color: var(--ink);
   line-height: 1.3;
 }
 

@@ -187,12 +187,12 @@ export default function Hero({
       {/* Backdrop e drawer: position fixed, fora da section para cobrir tela cheia */}
       <div
         ref={backdropRef}
-        className={styles.backdrop}
+        className={`${styles.backdrop} tema-escuro`}
         style={{ display: "none" }}
         onClick={closeDrawer}
       />
 
-      <div ref={drawerRef} className={styles.drawer} style={{ display: "none" }}>
+      <div ref={drawerRef} className={`${styles.drawer} tema-escuro`} style={{ display: "none" }}>
         <button className={styles.drawerClose} onClick={closeDrawer} aria-label="Fechar menu">
           ✕
         </button>
@@ -234,9 +234,9 @@ export default function Hero({
         </nav>
       </div>
 
-      <section ref={root} className={styles.hero}>
+      <section ref={root} className={`${styles.hero} tema-escuro`}>
       {/* HUD: position absolute dentro do hero — rola junto com o vídeo, some ao scrollar */}
-      <header ref={hudRef} className={styles.hud}>
+      <header ref={hudRef} className={`${styles.hud} tema-escuro`}>
         <a href="#top" className={styles.logo} aria-label="WT Joias — início">
           <Image
             src="/logo.png"

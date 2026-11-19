@@ -163,7 +163,7 @@ export default function ScrollCamera({
   );
 
   return (
-    <section ref={root} className={styles.section}>
+    <section ref={root} className={`${styles.section} tema-escuro`}>
       <div id={sectionId} className={styles.anchor} aria-hidden />
       <div ref={stickyRef} className={styles.sticky}>
         <div className={styles.title}>

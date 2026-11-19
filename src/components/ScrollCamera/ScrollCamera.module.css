@@ -144,7 +144,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .cardDesc {
@@ -234,7 +234,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--white);
+  color: var(--ink);
   line-height: 1.1;
 }
 
@@ -253,7 +253,7 @@
   padding: 0.7rem 1.2rem;
   background: transparent;
   border: 1px solid var(--gold);
-  color: var(--white);
+  color: var(--ink);
   font-family: var(--font-body);
   font-size: clamp(0.6rem, 0.78vw, 0.7rem);
   font-weight: 600;

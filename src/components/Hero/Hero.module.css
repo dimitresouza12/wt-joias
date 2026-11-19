@@ -6,7 +6,7 @@
   min-height: 640px;
   overflow: hidden;
   background: var(--bg);
-  color: var(--white);
+  color: var(--ink);
   isolation: isolate;
 }
 

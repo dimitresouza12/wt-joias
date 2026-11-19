@@ -41,7 +41,7 @@
   text-transform: uppercase;
   color: var(--gold);
   background: rgba(201, 162, 76, 0.08);
-  border: 1px solid var(--gold);
+  border: 1px solid var(--gold-fill);
   border-radius: 40px;
   padding: 0.6rem 1.5rem;
   margin-bottom: 1.75rem;
@@ -55,7 +55,7 @@
   text-transform: uppercase;
   letter-spacing: -0.02em;
   line-height: 1.12;
-  color: var(--white);
+  color: var(--ink);
   max-width: 22ch;
   margin: 0 0 1.5rem;
   will-change: opacity, transform;
@@ -99,7 +99,7 @@
 }
 
 .step:hover {
-  background: #202020;
+  background: var(--surface2);
 }
 
 .step::after {
@@ -110,7 +110,7 @@
   transform: translateX(-50%);
   width: 0;
   height: 2px;
-  background: var(--gold);
+  background: var(--gold-fill);
   transition: width 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
@@ -139,7 +139,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--white);
+  color: var(--ink);
   margin: 0;
 }
 
@@ -168,8 +168,8 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--bg);
-  background: var(--gold);
+  color: var(--on-gold);
+  background: var(--gold-fill);
   padding: 1.05rem clamp(2rem, 4vw, 3rem);
   border-radius: 2px;
   transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;

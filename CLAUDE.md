@@ -23,10 +23,14 @@
 - Todo componente com GSAP: useGSAP do @gsap/react, cleanup no return.
 
 ## Paleta (variáveis em globals.css)
-- --bg: #050505 (preto absoluto)
-- --surface: #121212
-- --gold: #c9a24c (ouro polido)
-- Detalhes de destaque (bordas ativas, badges, anel pulsante) sempre em --gold.
+Tema claro off-white. O Hero, a ScrollCamera, o AnuncioBanner e o lightbox continuam escuros (classe global `tema-escuro`, que redefine as variáveis nesses blocos).
+- --bg: #f6f1e7 (off-white quente) · --surface: #fffdf8 · --surface2: #ece4d4
+- --ink: #16130f (texto) · --ink-rgb para rgba(var(--ink-rgb), .5) · --muted e --border derivam dele
+- --gold: #96742a (ouro fechado: texto e detalhes sobre o claro)
+- --gold-fill: #c9a24c (ouro polido: botões, preenchimentos, anel pulsante) com --on-gold: #16130f por cima
+- Em `.tema-escuro`: --bg #050505, --surface #121212, --ink #fff, --gold #c9a24c.
+- Nunca usar cor fixa (#fff, #050505, rgba(255,255,255,x)) em seção clara: usar as variáveis.
+- Grid de peças: 4 colunas (8 peças = 2 linhas certas), cards em subgrid (foto, nome e detalhe alinhados na linha). Containers das seções em max-width 1280px.
 
 ## O que nunca fazer
 - bounce ou elastic em qualquer animação

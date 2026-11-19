@@ -1,10 +1,10 @@
 .section {
   background: var(--bg);
-  padding: clamp(4.5rem, 9vw, 7.5rem) clamp(1.5rem, 3vw, 1.5rem) clamp(5rem, 10vw, 8rem);
+  padding: clamp(4.5rem, 9vw, 7.5rem) clamp(1.5rem, 5vw, 4rem) clamp(5rem, 10vw, 8rem);
 }
 
 .inner {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
@@ -32,7 +32,7 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--white);
+  color: var(--ink);
   line-height: 1.1;
   margin-bottom: 20px;
 }
@@ -40,7 +40,7 @@
 .body {
   font-family: var(--font-body);
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.38);
+  color: var(--muted);
   letter-spacing: 0.03em;
   line-height: 1.65;
   max-width: 500px;
@@ -61,7 +61,7 @@
   overflow: hidden;
   border-radius: 4px;
   background: var(--surface);
-  border: 1px solid rgba(201, 162, 76, 0.1);
+  border: 1px solid var(--border);
 }
 
 .video {
@@ -78,7 +78,7 @@
 }
 
 @media (max-width: 560px) {
-  .section { padding: 80px 14px 90px; }
+  .section { padding: 80px 1.5rem 90px; }
   .header  { margin-bottom: 44px; }
   .grid    { grid-template-columns: 1fr 1fr; gap: 10px; }
 }
