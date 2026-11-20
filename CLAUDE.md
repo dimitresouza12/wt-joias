@@ -23,10 +23,10 @@
 - Todo componente com GSAP: useGSAP do @gsap/react, cleanup no return.
 
 ## Paleta (variáveis em globals.css)
-Tema claro off-white. O Hero, a ScrollCamera, o AnuncioBanner e o lightbox continuam escuros (classe global `tema-escuro`, que redefine as variáveis nesses blocos).
-- --bg: #f6f1e7 (off-white quente) · --surface: #fffdf8 · --surface2: #ece4d4
+Tema claro champagne. O Hero, a ScrollCamera, o AnuncioBanner e o lightbox continuam escuros (classe global `tema-escuro`, que redefine as variáveis nesses blocos).
+- --bg: #ede0c4 (champagne) · --surface: #f5ebd5 · --surface2: #e0cfa6
 - --ink: #16130f (texto) · --ink-rgb para rgba(var(--ink-rgb), .5) · --muted e --border derivam dele
-- --gold: #96742a (ouro fechado: texto e detalhes sobre o claro)
+- --gold: #7d5d16 (ouro fechado: texto e detalhes sobre o claro)
 - --gold-fill: #c9a24c (ouro polido: botões, preenchimentos, anel pulsante) com --on-gold: #16130f por cima
 - Em `.tema-escuro`: --bg #050505, --surface #121212, --ink #fff, --gold #c9a24c.
 - Nunca usar cor fixa (#fff, #050505, rgba(255,255,255,x)) em seção clara: usar as variáveis.

@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     "joias premium",
     "dia dos namorados joias",
   ],
-  themeColor: "#f6f1e7",
+  themeColor: "#ede0c4",
   openGraph: {
     type: "website",
     url: SITE_URL,

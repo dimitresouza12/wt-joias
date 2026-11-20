@@ -2,20 +2,20 @@
 :root {
   --banner-h:  46px; /* atualizado para 0px via JS quando banner é fechado */
 
-  /* Tema claro (off-white) */
-  --bg:        #f6f1e7;
-  --surface:   #fffdf8;
-  --surface2:  #ece4d4;
+  /* Tema claro (champagne) */
+  --bg:        #ede0c4;
+  --surface:   #f5ebd5;
+  --surface2:  #e0cfa6;
   --ink:       #16130f;
   --ink-rgb:   22, 19, 15;
   --muted:     rgba(22, 19, 15, 0.62);
   --border:    rgba(22, 19, 15, 0.12);
 
-  --gold:      #96742a; /* ouro fechado: texto e detalhes sobre o claro */
-  --gold-soft: #b8913d;
+  --gold:      #7d5d16; /* ouro fechado: texto e detalhes sobre o claro */
+  --gold-soft: #a07d28;
   --gold-fill: #c9a24c; /* ouro polido: botões, preenchimentos, anel pulsante */
   --on-gold:   #16130f; /* texto sobre --gold-fill */
-  --gold-dim:  rgba(150, 116, 42, 0.22);
+  --gold-dim:  rgba(125, 93, 22, 0.25);
   --gold-glow: rgba(201, 162, 76, 0.4);
 
   --font-title:  var(--font-syne), "Oswald", ui-sans-serif, system-ui, sans-serif;
