@@ -1,0 +1,5 @@
+.sucesso { display: flex; gap: 0.9rem; align-items: flex-start; max-width: 640px; margin: 0 auto 1rem; padding: 1rem 1.1rem; border-radius: 14px; background: rgba(35, 130, 76, 0.1); border: 1px solid rgba(35, 130, 76, 0.4); color: #14532d; }
+.sucesso b { font-size: 1.05rem; }
+.sucesso p { margin: 0.15rem 0 0.5rem; }
+.acoes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid rgba(20, 83, 45, 0.5); border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: #14532d; background: rgba(255, 255, 255, 0.7); }

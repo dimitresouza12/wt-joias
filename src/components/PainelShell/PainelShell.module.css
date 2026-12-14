@@ -1,0 +1,195 @@
+.shell {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+/* ── Menu lateral (computador) e gaveta (celular): claro, plano, só texto e ícone ── */
+.lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 60;
+  width: min(86vw, 300px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  border-right: 1px solid var(--border);
+  transform: translateX(-100%); /* o GSAP leva até 0 ao abrir */
+}
+
+.lateralAberta { box-shadow: 0 0 0 100vmax rgba(15, 23, 34, 0.0), 8px 0 24px rgba(15, 23, 34, 0.12); }
+
+/* No celular o menu fechado sai da ordem do teclado e do leitor de tela (só some depois que termina de deslizar) */
+@media (max-width: 1023px) {
+  .lateral { visibility: hidden; transition: visibility 0s linear 0.7s; }
+  .lateralAberta { visibility: visible; transition-delay: 0s; }
+}
+
+.fundo { position: fixed; inset: 0; z-index: 55; background: rgba(15, 23, 34, 0.4); cursor: default; }
+
+.marca { display: flex; align-items: center; gap: 0.7rem; margin: 0.9rem 0.9rem 0.4rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--ink); }
+.logo { border-radius: 50%; }
+.marcaTexto { display: flex; flex-direction: column; line-height: 1.2; }
+.marcaTexto b { font-family: var(--font-title); font-size: 0.95rem; font-weight: 700; }
+.marcaTexto small { margin-top: 0.1rem; font-size: 0.76rem; font-weight: 400; color: var(--muted); }
+
+.nav { flex: 1; overflow-y: auto; padding: 0.3rem 0.9rem 1rem; scrollbar-width: thin; }
+.grupo { margin-top: 1.1rem; }
+.grupoTitulo { margin: 0 0.7rem 0.35rem; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius);
+  font-size: 0.93rem;
+  font-weight: 500;
+  color: rgba(var(--ink-rgb), 0.78);
+}
+.item svg { color: rgba(var(--ink-rgb), 0.55); }
+.item:hover { background: rgba(var(--ink-rgb), 0.05); color: var(--ink); }
+.itemAtivo, .itemAtivo:hover { background: rgba(var(--ink-rgb), 0.07); color: var(--ink); font-weight: 600; }
+.itemAtivo svg, .itemAtivo:hover svg { color: var(--ink); }
+
+.badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.rodape { padding: 0.7rem 0.9rem 0.9rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.1rem; }
+.rodapeLink {
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; padding: 0.5rem 0.7rem; border-radius: var(--radius);
+  font-size: 0.92rem; font-weight: 500; color: rgba(var(--ink-rgb), 0.78); text-align: left;
+}
+.rodapeLink svg { color: rgba(var(--ink-rgb), 0.55); }
+.rodapeLink:hover { background: rgba(var(--ink-rgb), 0.05); color: var(--ink); }
+
+.usuario { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; margin-bottom: 0.2rem; border-radius: var(--radius); }
+.usuario:hover { background: rgba(var(--ink-rgb), 0.05); }
+.avatar { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.86rem; font-weight: 600; }
+.usuarioTexto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.usuarioTexto b { font-size: 0.88rem; color: var(--ink); font-weight: 600; }
+.usuarioTexto small { font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Conteúdo ── */
+.conteudo { min-height: 100svh; display: flex; flex-direction: column; }
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 56px;
+  padding: 0 clamp(0.9rem, 3vw, 2rem);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topoTitulo { display: inline-flex; align-items: baseline; gap: 0.5rem; min-width: 0; font-size: 0.92rem; color: var(--ink); }
+.topoTitulo b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.migalha { color: var(--muted); }
+.barra { color: rgba(var(--ink-rgb), 0.3); }
+@media (max-width: 1023px) { .migalha, .barra { display: none; } }
+
+.alertaTopo {
+  display: inline-flex; align-items: center; gap: 0.45rem; margin-left: auto; padding: 0.4rem 0.8rem; min-height: 44px; min-width: 44px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border-strong); font-size: 0.84rem; font-weight: 600; color: var(--ink); white-space: nowrap;
+}
+.alertaTopo svg { color: var(--gold); }
+.alertaTopo:hover { background: rgba(var(--ink-rgb), 0.04); }
+
+.lojaTopo {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; min-width: 44px; padding: 0 0.8rem; border-radius: var(--radius); margin-left: auto;
+  border: 1px solid var(--border-strong); font-size: 0.86rem; font-weight: 500; color: var(--ink);
+}
+.alertaTopo + .lojaTopo { margin-left: 0; }
+.lojaTopo:hover { background: rgba(var(--ink-rgb), 0.04); }
+
+.principal { flex: 1; outline: none; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+@media (max-width: 520px) { .lojaTopo { border-color: transparent; } .lojaTopo span { display: none; } }
+
+@media (min-width: 1024px) {
+  .lateral { transform: none !important; width: 248px; }
+  .principal { padding-bottom: 0; }
+  .conteudo { margin-left: 248px; }
+  .fundo { display: none; }
+}
+
+/* Link para pular direto ao conteúdo (leitor de tela e teclado) */
+.pular { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.7rem 1rem; border-radius: var(--radius); background: var(--ink); color: #fff; font-weight: 600; }
+.pular:focus { top: 0.5rem; }
+
+.topoLogo { display: grid; place-items: center; width: 44px; min-width: 44px; flex-shrink: 0; height: 44px; margin-left: -0.4rem; border-radius: 50%; }
+.topoLogo img { border-radius: 50%; }
+@media (min-width: 1024px) { .topoLogo { display: none; } }
+.alertaTexto { display: none; }
+@media (min-width: 560px) { .alertaTexto { display: inline; } }
+
+/* ── Barra de abas do celular ── */
+.abas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.aba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 56px;
+  padding: 0.3rem 0.2rem;
+  border-radius: var(--radius);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.abaAtiva { color: var(--ink); font-weight: 600; background: rgba(var(--ink-rgb), 0.06); }
+.abaIcone { position: relative; display: grid; place-items: center; }
+.abaBadge { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 600; }
+
+.fab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 62px;
+  height: 62px;
+  margin: -1.1rem auto 0;
+  border-radius: 50%;
+  background: var(--gold-fill);
+  border: 1px solid #b8913d;
+  color: var(--on-gold);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) { .abas { display: none; } }

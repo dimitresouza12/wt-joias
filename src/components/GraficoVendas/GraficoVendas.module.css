@@ -1,0 +1,22 @@
+.caixa { width: 100%; }
+.svg { display: block; width: 100%; height: auto; overflow: visible; }
+.estreito { display: none; }
+.melhor { margin: 0.6rem 0 0; font-size: 0.88rem; color: rgba(var(--ink-rgb), 0.7); }
+.melhor b { color: var(--ink); }
+@media (max-width: 700px) {
+  .largo { display: none; }
+  .estreito { display: block; }
+}
+
+.grade { stroke: rgba(var(--ink-rgb), 0.08); stroke-width: 1; }
+.eixoY, .eixoX { fill: rgba(var(--ink-rgb), 0.55); font-family: var(--font-body); font-size: 11.5px; }
+
+.linha { fill: none; stroke: #8a6a1a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.area { fill: rgba(201, 162, 76, 0.12); }
+.ponto { fill: #8a6a1a; stroke: #fff; stroke-width: 2; }
+
+.hit { fill: transparent; }
+.guia { stroke: #7d5d16; stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; }
+.marca { fill: #fff; stroke: #7d5d16; stroke-width: 2; opacity: 0; }
+.coluna:hover .hit { fill: rgba(var(--ink-rgb), 0.04); }
+.coluna:hover .guia, .coluna:hover .marca { opacity: 1; }

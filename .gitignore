@@ -39,3 +39,10 @@ videos/
 
 # Claude local config
 .claude/
+
+# Loja: banco local, fotos enviadas e segredos
+.data/
+.env*.local
+
+# Cache do TypeScript
+*.tsbuildinfo

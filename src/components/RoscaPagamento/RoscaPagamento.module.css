@@ -1,0 +1,17 @@
+.caixa { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
+.rosca { position: relative; width: 156px; height: 156px; flex-shrink: 0; }
+.svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.fundo { fill: none; stroke: rgba(var(--ink-rgb), 0.08); stroke-width: 5.2; }
+.fatia { fill: none; stroke-width: 5.2; stroke-linecap: butt; }
+.centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
+.centro small { font-size: 0.78rem; color: var(--muted); }
+.centro { padding: 0 26px; }
+.centro b { font-family: var(--font-body); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;}
+
+.legenda { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 0.9rem; }
+.legenda li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.9rem; }
+.legenda small { grid-column: 1 / -1; padding-left: 1.2rem; color: var(--muted); font-size: 0.78rem; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; }
+.nome { font-weight: 600; }
+.valor { font-family: var(--font-body); font-weight: 700; justify-self: end; font-variant-numeric: tabular-nums;}
+.vazio { color: var(--muted); display: block !important; }

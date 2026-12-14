@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Syne, Inter, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import LenisProvider from "@/components/LenisProvider/LenisProvider";
@@ -49,7 +49,6 @@ export const metadata: Metadata = {
     "joias premium",
     "dia dos namorados joias",
   ],
-  themeColor: "#ede0c4",
   openGraph: {
     type: "website",
     url: SITE_URL,
@@ -75,6 +74,9 @@ export const metadata: Metadata = {
     images: ["/og-image.jpg"],
   },
 };
+
+// Cor da barra do navegador no celular (champagne).
+export const viewport: Viewport = { themeColor: "#ede0c4" };
 
 export default function RootLayout({
   children,

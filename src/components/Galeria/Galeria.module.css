@@ -157,7 +157,7 @@
 
 /* ── Grid de peças ──
    4 colunas: 8 peças fecham 2 linhas certas (e também 4 no tablet, 2 no celular).
-   Cada card ocupa 3 linhas do grid (foto, nome, detalhe) via subgrid, então fotos,
+   Cada card ocupa 4 linhas do grid (foto, nome, detalhe, preço) via subgrid, então fotos,
    nomes e detalhes ficam alinhados na mesma altura mesmo quando um nome quebra em 2 linhas. */
 .grid {
   display: grid;
@@ -168,7 +168,7 @@
 
 .item {
   display: grid;
-  grid-row: span 3;
+  grid-row: span 4;
   grid-template-rows: subgrid;
   row-gap: 0;
   margin-bottom: clamp(1.6rem, 2.8vw, 2.4rem);
@@ -453,6 +453,25 @@
   letter-spacing: 0.04em;
   color: var(--muted);
 }
+
+.itemPreco {
+  margin-top: 0.3rem;
+  padding: 0 0.15rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.itemPreco small {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.itemEsgotado { color: var(--muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ── Grid extra (aparece após expandir) ── */
 .extraGrid {

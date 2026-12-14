@@ -6,30 +6,17 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
 import { useCarrinho } from "@/context/CarrinhoContext";
+import SeletorVariacao from "@/components/SeletorVariacao/SeletorVariacao";
+import type { CategoriaVitrine, PecaVitrine } from "@/lib/catalogo";
+import { brl } from "@/lib/util";
 import styles from "./Galeria.module.css";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
 }
 
-export type Peca = {
-  src: string;
-  images?: string[];
-  alt: string;
-  name: string;
-  detail?: string;
-  ctaHref: string;
-};
-
-export type Categoria = {
-  id: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  group?: string;
-  pecas: Peca[];
-  initialCount?: number;
-};
+export type Peca = PecaVitrine;
+export type Categoria = CategoriaVitrine;
 
 type Props = {
   sectionTitle?: string;
@@ -127,12 +114,13 @@ function Lightbox({
 export default function Galeria({
   sectionTitle = "CATÁLOGO ATUAL",
   sectionEyebrow = "Peças disponíveis",
-  sectionBody = "Modelos fotografados no nosso showroom. Cotação do dia, peso exato e disponibilidade você confere direto pelo WhatsApp — basta tocar na peça desejada.",
+  sectionBody = "Modelos fotografados no nosso showroom. Toque na peça para ver o preço, escolher o comprimento e comprar com Pix ou cartão. Prefere conversar? O WhatsApp está sempre à mão.",
   categorias,
 }: Props) {
   const root = useRef<HTMLElement>(null);
   const [activeGroup, setActiveGroup] = useState<string>("todos");
   const [lightbox, setLightbox] = useState<{ images: string[]; alt: string; index: number } | null>(null);
+  const [selecionada, setSelecionada] = useState<Peca | null>(null);
 
   const openLightbox  = useCallback(
     (images: string[], alt: string, index: number) => setLightbox({ images, alt, index }),
@@ -181,6 +169,8 @@ export default function Galeria({
 
   return (
     <>
+      {selecionada && <SeletorVariacao peca={selecionada} onClose={() => setSelecionada(null)} />}
+
       {lightbox && (
         <Lightbox
           images={lightbox.images}
@@ -218,6 +208,7 @@ export default function Galeria({
               cat={cat}
               initialCount={cat.initialCount ?? 8}
               onExpand={openLightbox}
+              onComprar={setSelecionada}
             />
           ))}
         </div>
@@ -231,10 +222,12 @@ function CategoryBlock({
   cat,
   initialCount,
   onExpand,
+  onComprar,
 }: {
   cat: Categoria;
   initialCount: number;
   onExpand: (images: string[], alt: string, index: number) => void;
+  onComprar: (p: Peca) => void;
 }) {
   const blockRef = useRef<HTMLDivElement>(null);
   const extraRef = useRef<HTMLDivElement>(null);
@@ -300,14 +293,14 @@ function CategoryBlock({
 
       <div className={`${styles.grid} ${styles.initialGrid}`}>
         {initialPecas.map((p, i) => (
-          <PecaCard key={`${cat.id}-init-${i}`} p={p} group={cat.group} onExpand={onExpand} />
+          <PecaCard key={`${cat.id}-init-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} />
         ))}
       </div>
 
       {expanded && extraPecas.length > 0 && (
         <div ref={extraRef} className={`${styles.grid} ${styles.extraGrid}`}>
           {extraPecas.map((p, i) => (
-            <PecaCard key={`${cat.id}-extra-${i}`} p={p} group={cat.group} onExpand={onExpand} />
+            <PecaCard key={`${cat.id}-extra-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} />
           ))}
         </div>
       )}
@@ -334,10 +327,12 @@ function PecaCard({
   p,
   group,
   onExpand,
+  onComprar,
 }: {
   p: Peca;
   group?: string;
   onExpand: (images: string[], alt: string, index: number) => void;
+  onComprar: (p: Peca) => void;
 }) {
   const images = p.images && p.images.length > 0 ? p.images : [p.src];
   const multi  = images.length > 1;
@@ -368,15 +363,8 @@ function PecaCard({
           className={styles.itemScroller}
           onScroll={multi ? handleScroll : undefined}
         >
-          {images.map((src, i) => (
-            <a
-              key={src}
-              href={p.ctaHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.itemSlide}
-              aria-label={`Cotar ${p.name} no WhatsApp`}
-            >
+          {images.map((src, i) => {
+            const foto = (
               <Image
                 src={src}
                 alt={p.alt}
@@ -386,16 +374,25 @@ function PecaCard({
                 style={{ objectFit: "cover" }}
                 priority={i === 0}
               />
-            </a>
-          ))}
+            );
+            return p.aVenda ? (
+              <button key={src} type="button" className={styles.itemSlide} onClick={() => onComprar(p)} aria-label={`Ver e comprar ${p.name}`}>
+                {foto}
+              </button>
+            ) : (
+              <a key={src} href={p.ctaHref} target="_blank" rel="noopener noreferrer" className={styles.itemSlide} aria-label={`Cotar ${p.name} no WhatsApp`}>
+                {foto}
+              </a>
+            );
+          })}
         </div>
 
         <div className={styles.itemOverlay}>
-          <span className={styles.itemOverlayText}>Cotar no WhatsApp →</span>
+          <span className={styles.itemOverlayText}>{p.aVenda ? (p.esgotado ? "Esgotado" : "Ver e comprar →") : "Cotar no WhatsApp →"}</span>
         </div>
 
-        {/* Selecionar para o carrinho de cotação */}
-        <button
+        {/* Selecionar para o carrinho de cotação (só peças sem preço) */}
+        {!p.aVenda && <button
           className={`${styles.selectBtn} ${selected ? styles.selectBtnActive : ""}`}
           onClick={() =>
             toggle({ id: p.ctaHref, name: p.name, detail: p.detail, group })
@@ -412,7 +409,7 @@ function PecaCard({
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
           )}
-        </button>
+        </button>}
 
         {multi && (
           <>
@@ -468,6 +465,11 @@ function PecaCard({
       <div className={styles.itemMeta}>
         <span className={styles.itemName}>{p.name}</span>
         {p.detail && <span className={styles.itemDetail}>{p.detail}</span>}
+        {p.aVenda && (
+          <span className={`${styles.itemPreco} ${p.esgotado ? styles.itemEsgotado : ""}`}>
+            {p.esgotado ? "Esgotado" : <>{p.variacoes.length > 1 && <small>a partir de </small>}{brl(p.aPartirDeCentavos!)}</>}
+          </span>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,219 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useGSAP } from "@gsap/react";
+import { gsap } from "gsap";
+import CartaoForm from "@/components/CartaoForm/CartaoForm";
+import type { PedidoPublico, Status } from "@/lib/pedidos";
+import { brl } from "@/lib/util";
+import styles from "./PedidoPagamento.module.css";
+
+type Resposta = {
+  pedido: PedidoPublico;
+  pix: { payload: string; qr: string } | null;
+  pagamento: { pix: boolean; cartao: { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number } | null } | null;
+};
+
+const TITULO: Record<Status, string> = {
+  aguardando_pagamento: "Falta só o pagamento",
+  pagamento_informado: "Estamos conferindo o seu pagamento",
+  pago: "Pagamento confirmado!",
+  em_separacao: "Estamos preparando o seu pedido",
+  enviado: "Seu pedido foi enviado",
+  entregue: "Pedido entregue",
+  expirado: "Este pedido expirou",
+  cancelado: "Pedido cancelado",
+  reembolsado: "Pedido reembolsado",
+};
+
+const ETAPAS: { de: Status[]; rotulo: string }[] = [
+  { de: ["aguardando_pagamento", "pagamento_informado"], rotulo: "Pedido recebido" },
+  { de: ["pago", "em_separacao"], rotulo: "Pago" },
+  { de: ["enviado"], rotulo: "Enviado" },
+  { de: ["entregue"], rotulo: "Entregue" },
+];
+
+const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" });
+
+/** Acompanhamento do pedido: pagamento (Pix ou cartão), situação e rastreio. Atualiza sozinho enquanto espera o pagamento. */
+export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; whatsapp: string }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const [r, setR] = useState<Resposta | null>(null);
+  const [erro, setErro] = useState("");
+  const [copiado, setCopiado] = useState(false);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  // Recarrega quando "rodada" muda (a cada 6 s enquanto pendente, e depois de cada ação do cliente).
+  const [rodada, setRodada] = useState(0);
+  const carregar = useCallback(() => setRodada((n) => n + 1), []);
+
+  useEffect(() => {
+    let ativo = true;
+    fetch(`/api/pedidos/${codigo}`, { cache: "no-store" })
+      .then(async (resp) => ({ ok: resp.ok, j: await resp.json() }))
+      .then(({ ok, j }) => {
+        if (!ativo) return;
+        if (!ok) { setErro(j.erro ?? "Pedido não encontrado."); return; }
+        setR(j); setErro("");
+      })
+      .catch(() => { /* sem rede: tenta de novo na próxima rodada */ });
+    return () => { ativo = false; };
+  }, [codigo, rodada]);
+
+  const pendente = r?.pedido.status === "aguardando_pagamento" || r?.pedido.status === "pagamento_informado";
+  useEffect(() => {
+    if (!pendente) return;
+    const id = window.setInterval(carregar, 6000);
+    return () => window.clearInterval(id);
+  }, [pendente, carregar]);
+
+  useGSAP(() => {
+    gsap.fromTo(raiz.current?.querySelectorAll("[data-entra]") ?? [], { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, ease: "power3.out" });
+  }, { scope: raiz, dependencies: [!!r] });
+
+  async function copiar() {
+    if (!r?.pix) return;
+    try { await navigator.clipboard.writeText(r.pix.payload); } catch {
+      const t = document.createElement("textarea"); t.value = r.pix.payload; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    setCopiado(true); window.setTimeout(() => setCopiado(false), 2500);
+  }
+
+  async function jaPaguei() {
+    setEnviando(true); setMsg("");
+    try {
+      const fd = new FormData();
+      if (arquivo) fd.append("comprovante", arquivo);
+      const resp = await fetch(`/api/pedidos/${codigo}/informar`, { method: "POST", body: fd });
+      const j = await resp.json();
+      if (!resp.ok) { setMsg(j.erro ?? "Não foi possível avisar."); return; }
+      carregar();
+    } catch { setMsg("Sem conexão. Tente de novo."); } finally { setEnviando(false); }
+  }
+
+  async function trocarMetodo(metodo: "pix" | "cartao") {
+    await fetch(`/api/pedidos/${codigo}/metodo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metodo }) });
+    carregar();
+  }
+
+  if (erro) return <div className={styles.centro}><h1 className={styles.h1}>Pedido não encontrado</h1><p>{erro}</p><Link href="/" className={styles.botao}>Voltar à loja</Link></div>;
+  if (!r) return <div className={styles.centro}>Carregando pedido…</div>;
+
+  const p = r.pedido;
+  const etapaAtual = ETAPAS.findIndex((e) => e.de.includes(p.status));
+  const encerrado = p.status === "expirado" || p.status === "cancelado" || p.status === "reembolsado";
+  const zap = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Sobre o meu pedido #${p.numero} da WT Joias.`)}`;
+
+  return (
+    <div ref={raiz} className={styles.pagina}>
+      <p className={styles.num} data-entra>Pedido #{p.numero}</p>
+      <h1 className={styles.h1} data-entra>{TITULO[p.status]}{p.status === "aguardando_pagamento" ? "" : ""}</h1>
+      {p.status === "pago" && <p className={styles.sub} data-entra>Obrigado, {p.nome}! Você receberá um e-mail a cada novidade.</p>}
+
+      {!encerrado && (
+        <ol className={styles.etapas} data-entra aria-label="Andamento do pedido">
+          {ETAPAS.map((e, i) => <li key={e.rotulo} className={`${styles.etapa} ${i <= etapaAtual ? styles.etapaOn : ""}`}><span>{i < etapaAtual || p.status === "entregue" ? "✓" : i + 1}</span>{e.rotulo}</li>)}
+        </ol>
+      )}
+
+      {/* ── Pagamento pendente ── */}
+      {pendente && p.metodo === "pix" && r.pix && (
+        <section className={styles.bloco} data-entra>
+          <h2 className={styles.h2}>Pague com Pix</h2>
+          <p className={styles.valor}>{brl(p.totalCentavos)}</p>
+          <div className={styles.pix}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={r.pix.qr} alt="QR Code do Pix" width={220} height={220} className={styles.qr} />
+            <ol className={styles.passos}>
+              <li>Abra o app do seu banco e escolha <b>Pix</b>.</li>
+              <li>Leia o QR Code ou use o <b>Pix copia e cola</b>.</li>
+              <li>Confira o valor de <b>{brl(p.totalCentavos)}</b> e pague.</li>
+              <li>Volte aqui e toque em <b>“Já paguei”</b>.</li>
+            </ol>
+          </div>
+          <div className={styles.codigo}>
+            <code>{r.pix.payload}</code>
+            <button type="button" className={styles.copiar} onClick={copiar}>{copiado ? "Copiado ✓" : "Copiar código"}</button>
+          </div>
+          {p.expiraEm && p.status === "aguardando_pagamento" && <p className={styles.nota}>Reservamos as suas peças até {quando(p.expiraEm)}.</p>}
+
+          {p.status === "aguardando_pagamento" ? (
+            <div className={styles.ja}>
+              <label className={styles.arq}>
+                <span>Comprovante (opcional)</span>
+                <input type="file" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+              </label>
+              {msg && <p className={styles.erro} role="alert">{msg}</p>}
+              <button type="button" className={styles.botao} onClick={jaPaguei} disabled={enviando}>{enviando ? "Enviando…" : "Já paguei"}</button>
+            </div>
+          ) : (
+            <p className={styles.ok} role="status">Recebemos o seu aviso{p.comprovante ? " e o comprovante" : ""}. Assim que o Pix for conferido, você recebe um e-mail. Esta página atualiza sozinha.</p>
+          )}
+          {r.pagamento?.cartao && p.status === "aguardando_pagamento" && <button type="button" className={styles.trocar} onClick={() => trocarMetodo("cartao")}>Prefiro pagar no cartão</button>}
+        </section>
+      )}
+
+      {pendente && p.metodo === "cartao" && (
+        <section className={styles.bloco} data-entra>
+          <h2 className={styles.h2}>Pague com cartão</h2>
+          {p.status === "pagamento_informado" ? (
+            <p className={styles.ok} role="status">O pagamento está em análise. Você recebe um e-mail assim que for aprovado. Esta página atualiza sozinha.</p>
+          ) : r.pagamento?.cartao ? (
+            <CartaoForm codigo={codigo} totalCentavos={p.totalCentavos} modo={r.pagamento.cartao.modo} publicKey={r.pagamento.cartao.publicKey}
+              parcelasMax={r.pagamento.cartao.parcelasMax} onAprovado={carregar} onTrocarParaPix={() => trocarMetodo("pix")} />
+          ) : (
+            <>
+              <p>O cartão não está disponível agora.</p>
+              <button type="button" className={styles.botao} onClick={() => trocarMetodo("pix")}>Pagar no Pix</button>
+            </>
+          )}
+        </section>
+      )}
+
+      {p.status === "enviado" && (
+        <section className={styles.bloco} data-entra>
+          <h2 className={styles.h2}>Acompanhe a entrega</h2>
+          {p.rastreio ? (
+            <>
+              <p>Código de rastreio: <b>{p.rastreio}</b></p>
+              <a className={styles.botao} href={`https://rastreio.superfrete.com/#/tracking/${encodeURIComponent(p.rastreio)}`} target="_blank" rel="noopener noreferrer">Rastrear o pedido</a>
+            </>
+          ) : <p>O pedido saiu para entrega. Qualquer dúvida, é só chamar no WhatsApp.</p>}
+        </section>
+      )}
+
+      {(p.status === "expirado" || p.status === "cancelado") && (
+        <section className={styles.bloco} data-entra>
+          <p>{p.status === "expirado" ? "O prazo para pagar acabou e as peças voltaram para a vitrine." : "Este pedido foi cancelado."} Se ainda quiser, é só fazer um novo pedido.</p>
+          <Link href="/#catalogo" className={styles.botao}>Voltar ao catálogo</Link>
+        </section>
+      )}
+
+      {/* ── Resumo ── */}
+      <section className={styles.bloco} data-entra>
+        <h2 className={styles.h2}>Resumo do pedido</h2>
+        <ul className={styles.itens}>
+          {p.itens.map((i, k) => (
+            <li key={k} className={styles.item}>
+              <div className={styles.foto}>{i.foto && <Image src={i.foto} alt="" fill sizes="56px" style={{ objectFit: "cover" }} />}</div>
+              <span><b>{i.nome}</b><small>{i.rotulo} · {i.quantidade} un.</small></span>
+              <span>{brl(i.precoCentavos * i.quantidade)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className={styles.totais}>
+          <div><dt>Subtotal</dt><dd>{brl(p.subtotalCentavos)}</dd></div>
+          <div><dt>{p.entregaTipo === "retirada" ? "Retirada" : "Frete"}{p.freteServico && p.entregaTipo !== "retirada" ? ` (${p.freteServico})` : ""}</dt><dd>{p.freteCentavos ? brl(p.freteCentavos) : "Grátis"}</dd></div>
+          <div className={styles.totalLinha}><dt>Total</dt><dd>{brl(p.totalCentavos)}</dd></div>
+        </dl>
+        {p.entregaTipo !== "retirada" && p.cidade && <p className={styles.nota}>Entrega em {p.cidade}/{p.uf}.</p>}
+      </section>
+
+      <p className={styles.ajuda} data-entra>Dúvidas? <a href={zap} target="_blank" rel="noopener noreferrer" className={styles.link}>Fale com a gente no WhatsApp</a> · guarde este endereço para acompanhar o pedido.</p>
+    </div>
+  );
+}

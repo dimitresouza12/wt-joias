@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -12,7 +13,11 @@ if (typeof window !== "undefined") {
 type Props = { children: React.ReactNode };
 
 export default function LenisProvider({ children }: Props) {
+  /* O painel do lojista (/admin) usa rolagem nativa: tabelas e formulários longos funcionam melhor assim. */
+  const semLenis = usePathname().startsWith("/admin");
+
   useEffect(() => {
+    if (semLenis) return;
     const lenis = new Lenis({
       duration: 1.2,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -76,7 +81,7 @@ export default function LenisProvider({ children }: Props) {
       lenis.destroy();
       ScrollTrigger.getAll().forEach((st) => st.kill());
     };
-  }, []);
+  }, [semLenis]);
 
   return <>{children}</>;
 }

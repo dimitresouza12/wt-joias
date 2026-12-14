@@ -1,0 +1,326 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { confirmarSenha, entrar, requireAdmin, sair, trocarSenha } from "@/lib/auth";
+import { CONFIG_PADRAO, salvarConfig } from "@/lib/config";
+import { q, tx } from "@/lib/db";
+import { apagarFotoProduto } from "@/lib/arquivos";
+import { ErroPedido, mudarStatus, podeIr, salvarRastreio, type Status } from "@/lib/pedidos";
+import { cepValido, emailValido, parseReais, slugify, soDigitos } from "@/lib/util";
+import { normalizarChave, type TipoChave } from "@/lib/pix";
+
+/** Volta para a página com uma mensagem na URL (?ok= ou ?erro=). */
+function voltar(caminho: string, tipo: "ok" | "erro", msg: string): never {
+  const sep = caminho.includes("?") ? "&" : "?";
+  redirect(`${caminho}${sep}${tipo}=${encodeURIComponent(msg)}`);
+}
+const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const atualizarVitrine = () => { revalidatePath("/"); revalidatePath("/produto/[slug]", "page"); };
+
+/* ── Login ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+export async function entrarAction(_: { erro?: string } | null, f: FormData): Promise<{ erro?: string }> {
+  const h = await headers();
+  const ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
+  const r = await entrar(texto(f, "email"), String(f.get("senha") ?? ""), ip);
+  if (!r.ok) return { erro: r.erro };
+  redirect("/admin");
+}
+
+export async function sairAction() {
+  await sair();
+  redirect("/admin/login");
+}
+
+export async function trocarSenhaAction(f: FormData) {
+  const a = await requireAdmin();
+  const nova = String(f.get("nova") ?? "");
+  if (nova !== String(f.get("confirma") ?? "")) voltar("/admin/conta", "erro", "A confirmação não é igual à nova senha.");
+  const r = await trocarSenha(a.id, String(f.get("atual") ?? ""), nova);
+  if (!r.ok) voltar("/admin/conta", "erro", r.erro);
+  await sair();
+  redirect("/admin/login?ok=" + encodeURIComponent("Senha trocada. Entre de novo."));
+}
+
+/* ── Categorias ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+export async function salvarCategoriaAction(f: FormData) {
+  await requireAdmin();
+  const id = texto(f, "id");
+  const titulo = texto(f, "titulo").slice(0, 80);
+  if (!titulo) voltar("/admin/categorias", "erro", "Dê um título para a categoria.");
+  const valores = [titulo, texto(f, "eyebrow").slice(0, 80), texto(f, "descricao").slice(0, 400), texto(f, "grupo").slice(0, 40),
+    Math.min(100, Math.max(1, Number(f.get("quantidade_inicial")) || 8)), Number(f.get("ordem")) || 0, f.get("visivel") === "on"];
+  if (id) {
+    await q("update categorias set titulo=$2, eyebrow=$3, descricao=$4, grupo=$5, quantidade_inicial=$6, ordem=$7, visivel=$8 where id=$1", [id, ...valores]);
+  } else {
+    let slug = `catalogo-${slugify(titulo)}`;
+    for (let n = 2; (await q("select 1 from categorias where slug = $1", [slug])).length; n++) slug = `catalogo-${slugify(titulo)}-${n}`;
+    await q("insert into categorias (slug, titulo, eyebrow, descricao, grupo, quantidade_inicial, ordem, visivel) values ($1,$2,$3,$4,$5,$6,$7,$8)", [slug, ...valores]);
+  }
+  atualizarVitrine();
+  voltar("/admin/categorias", "ok", "Categoria salva.");
+}
+
+export async function excluirCategoriaAction(f: FormData) {
+  await requireAdmin();
+  const id = texto(f, "id");
+  const [{ n }] = await q<{ n: number }>("select count(*)::int as n from produtos where categoria_id = $1", [id]);
+  if (n > 0) voltar("/admin/categorias", "erro", "Mova ou exclua os produtos desta categoria antes de excluí-la.");
+  await q("delete from categorias where id = $1", [id]);
+  atualizarVitrine();
+  voltar("/admin/categorias", "ok", "Categoria excluída.");
+}
+
+/* ── Produtos ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+const dinheiroOpc = z.string().max(20).transform((s, ctx) => {
+  if (!s.trim()) return null;
+  const v = parseReais(s);
+  if (v === null) { ctx.addIssue({ code: "custom", message: `Valor inválido: “${s}”` }); return z.NEVER; }
+  return v;
+});
+
+const Produto = z.object({
+  id: z.string().uuid().optional(),
+  nome: z.string().trim().min(2, "Dê um nome ao produto.").max(120),
+  categoriaId: z.string().uuid("Escolha a categoria."),
+  detalhe: z.string().trim().max(120),
+  descricao: z.string().trim().max(2000),
+  tagWhatsapp: z.string().trim().max(40),
+  ativo: z.boolean(),
+  destaque: z.boolean(),
+  fotos: z.array(z.object({ url: z.string().max(300).regex(/^(\/api\/fotos\/[a-f0-9]{16}|\/[A-Za-z0-9._\-/]+)$/, "Foto inválida."), alt: z.string().trim().max(160) })).max(12),
+  especificacoes: z.array(z.object({ rotulo: z.string().trim().max(60), valor: z.string().trim().max(200) })).max(20),
+  variacoes: z.array(z.object({
+    id: z.string().uuid().optional(),
+    rotulo: z.string().trim().min(1, "Toda variação precisa de um nome (ex.: 60 cm).").max(40),
+    preco: dinheiroOpc, promo: dinheiroOpc,
+    estoque: z.coerce.number().int().min(0).max(100000),
+    pesoG: z.union([z.literal(""), z.coerce.number().int().min(0).max(5000)]).transform((v) => (v === "" ? null : v)),
+    ativo: z.boolean(),
+  })).min(1, "Cadastre pelo menos uma variação (pode ser “Único”).").max(30),
+});
+
+export async function salvarProdutoAction(f: FormData) {
+  await requireAdmin();
+  let dados: z.infer<typeof Produto>;
+  const bruto = String(f.get("dados") ?? "");
+  const destino = texto(f, "voltar") || "/admin/produtos";
+  try {
+    const r = Produto.safeParse(JSON.parse(bruto));
+    if (!r.success) voltar(destino, "erro", r.error.issues[0].message);
+    dados = r.data;
+  } catch (e) {
+    if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
+    if (typeof e === "object" && e && "digest" in e) throw e;
+    voltar(destino, "erro", "Não consegui ler o formulário. Recarregue a página.");
+  }
+  for (const v of dados.variacoes) {
+    if (v.promo != null && v.preco != null && v.promo >= v.preco) voltar(destino, "erro", `Em “${v.rotulo}”, o preço promocional precisa ser menor que o preço.`);
+    if (v.promo != null && v.preco == null) voltar(destino, "erro", `Em “${v.rotulo}”, informe o preço normal antes do promocional.`);
+  }
+
+  const fotosAntigas: string[] = [];
+  const id = await tx(async (c) => {
+    let pid = dados.id;
+    if (pid) {
+      const { rowCount } = await c.query(
+        `update produtos set categoria_id=$2, nome=$3, detalhe=$4, descricao=$5, tag_whatsapp=$6, especificacoes=$7::jsonb, ativo=$8, destaque=$9, atualizado_em=now() where id=$1`,
+        [pid, dados.categoriaId, dados.nome, dados.detalhe, dados.descricao, dados.tagWhatsapp, JSON.stringify(dados.especificacoes.filter((e) => e.rotulo && e.valor)), dados.ativo, dados.destaque]);
+      if (!rowCount) throw new ErroPedido("Produto não encontrado.", 404);
+      const { rows } = await c.query("select url from produto_fotos where produto_id = $1", [pid]);
+      fotosAntigas.push(...rows.map((r) => r.url as string));
+      await c.query("delete from produto_fotos where produto_id = $1", [pid]);
+    } else {
+      let slug = slugify(dados.nome);
+      for (let n = 2; (await c.query("select 1 from produtos where slug = $1", [slug])).rowCount; n++) slug = `${slugify(dados.nome)}-${n}`;
+      const { rows: [{ ordem }] } = await c.query("select coalesce(max(ordem),-1)+1 as ordem from produtos where categoria_id = $1", [dados.categoriaId]);
+      const { rows: [r] } = await c.query(
+        `insert into produtos (categoria_id, slug, nome, detalhe, descricao, tag_whatsapp, especificacoes, ativo, destaque, ordem)
+         values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) returning id`,
+        [dados.categoriaId, slug, dados.nome, dados.detalhe, dados.descricao, dados.tagWhatsapp, JSON.stringify(dados.especificacoes.filter((e) => e.rotulo && e.valor)), dados.ativo, dados.destaque, ordem]);
+      pid = r.id as string;
+    }
+    for (const [i, ft] of dados.fotos.entries()) {
+      await c.query("insert into produto_fotos (produto_id, url, alt, ordem) values ($1,$2,$3,$4)", [pid, ft.url, ft.alt, i]);
+    }
+    // Variações: atualiza as que já existem, cria as novas e remove as que saíram (o histórico de pedidos guarda uma cópia).
+    const mantidas = dados.variacoes.filter((v) => v.id).map((v) => v.id!);
+    await c.query("delete from variacoes where produto_id = $1 and not (id = any($2::uuid[]))", [pid, mantidas]);
+    for (const [i, v] of dados.variacoes.entries()) {
+      if (v.id) {
+        await c.query(
+          `update variacoes set rotulo=$3, preco_centavos=$4, preco_promo_centavos=$5, estoque=$6, peso_g=$7, ativo=$8, ordem=$9 where id=$1 and produto_id=$2`,
+          [v.id, pid, v.rotulo, v.preco, v.promo, v.estoque, v.pesoG, v.ativo, i]);
+      } else {
+        await c.query(
+          `insert into variacoes (produto_id, rotulo, preco_centavos, preco_promo_centavos, estoque, peso_g, ativo, ordem) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [pid, v.rotulo, v.preco, v.promo, v.estoque, v.pesoG, v.ativo, i]);
+      }
+    }
+    return pid!;
+  }).catch((e) => {
+    if (e instanceof ErroPedido) voltar(destino, "erro", e.message);
+    throw e;
+  });
+
+  // Fotos que saíram do produto e eram uploads do painel podem ser apagadas do disco.
+  const novas = new Set(dados.fotos.map((x) => x.url));
+  for (const url of fotosAntigas) if (!novas.has(url)) await apagarFotoProduto(url);
+  atualizarVitrine();
+  if (texto(f, "depois") === "rapido") voltar(`/admin/produtos/rapido?novo=${id}`, "ok", "Produto publicado na loja!");
+  voltar(`/admin/produtos/${id}`, "ok", "Produto salvo.");
+}
+
+/** Troca a capa de um produto: a foto nova vira a primeira e as antigas continuam logo depois. */
+export async function trocarCapaAction(produtoId: string, url: string): Promise<{ ok: boolean; erro?: string }> {
+  await requireAdmin();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(produtoId)) return { ok: false, erro: "Produto inválido." };
+  if (!/^\/api\/fotos\/[a-f0-9]{16}$/.test(url)) return { ok: false, erro: "Foto inválida." };
+  const [p] = await q<{ nome: string }>("select nome from produtos where id = $1", [produtoId]);
+  if (!p) return { ok: false, erro: "Produto não encontrado." };
+  await q(
+    `insert into produto_fotos (produto_id, url, alt, ordem)
+     values ($1, $2, $3, (select coalesce(min(ordem), 0) - 1 from produto_fotos where produto_id = $1))`,
+    [produtoId, url, `${p.nome} banhada a ouro 18k`]);
+  atualizarVitrine();
+  return { ok: true };
+}
+
+export async function excluirProdutoAction(f: FormData) {
+  await requireAdmin();
+  const id = texto(f, "id");
+  const fotos = await q<{ url: string }>("select url from produto_fotos where produto_id = $1", [id]);
+  await q("delete from produtos where id = $1", [id]);
+  for (const x of fotos) await apagarFotoProduto(x.url);
+  atualizarVitrine();
+  voltar("/admin/produtos", "ok", "Produto excluído.");
+}
+
+export async function duplicarProdutoAction(f: FormData) {
+  await requireAdmin();
+  const id = texto(f, "id");
+  const novo = await tx(async (c) => {
+    const { rows: [p] } = await c.query("select * from produtos where id = $1", [id]);
+    if (!p) throw new ErroPedido("Produto não encontrado.", 404);
+    let slug = `${p.slug}-copia`;
+    for (let n = 2; (await c.query("select 1 from produtos where slug = $1", [slug])).rowCount; n++) slug = `${p.slug}-copia-${n}`;
+    const { rows: [n] } = await c.query(
+      `insert into produtos (categoria_id, slug, nome, detalhe, descricao, tag_whatsapp, especificacoes, ativo, destaque, ordem)
+       values ($1,$2,$3,$4,$5,$6,$7,false,false,$8) returning id`,
+      [p.categoria_id, slug, `${p.nome} (cópia)`, p.detalhe, p.descricao, p.tag_whatsapp, JSON.stringify(p.especificacoes), p.ordem + 1]);
+    await c.query("insert into produto_fotos (produto_id, url, alt, ordem) select $2, url, alt, ordem from produto_fotos where produto_id = $1", [id, n.id]);
+    await c.query("insert into variacoes (produto_id, rotulo, preco_centavos, preco_promo_centavos, estoque, peso_g, ativo, ordem) select $2, rotulo, preco_centavos, preco_promo_centavos, 0, peso_g, ativo, ordem from variacoes where produto_id = $1", [id, n.id]);
+    return n.id as string;
+  });
+  voltar(`/admin/produtos/${novo}`, "ok", "Cópia criada (oculta, com estoque 0). Ajuste e ative quando quiser.");
+}
+
+/** Edição de preço e estoque de várias peças de uma vez. */
+export async function salvarPrecosAction(f: FormData) {
+  await requireAdmin();
+  const destino = texto(f, "voltar") || "/admin/precos";
+  const ids = new Set<string>();
+  for (const k of f.keys()) { const m = /^preco_([0-9a-f-]{36})$/.exec(k); if (m) ids.add(m[1]); }
+  let n = 0;
+  await tx(async (c) => {
+    for (const id of ids) {
+      const p = parseReais(texto(f, `preco_${id}`));
+      const pr = parseReais(texto(f, `promo_${id}`));
+      const e = Math.max(0, Math.min(100000, Math.trunc(Number(f.get(`estoque_${id}`)) || 0)));
+      if (texto(f, `preco_${id}`) && p === null) throw new ErroPedido("Há um preço inválido. Use números, como 129,90.");
+      if (texto(f, `promo_${id}`) && pr === null) throw new ErroPedido("Há um preço promocional inválido.");
+      if (pr != null && (p == null || pr >= p)) throw new ErroPedido("O preço promocional precisa ser menor que o preço normal.");
+      const r = await c.query(
+        `update variacoes set preco_centavos=$2, preco_promo_centavos=$3, estoque=$4 where id=$1
+         and (preco_centavos is distinct from $2 or preco_promo_centavos is distinct from $3 or estoque <> $4)`, [id, p, pr, e]);
+      n += r.rowCount ?? 0;
+    }
+  }).catch((e) => { if (e instanceof ErroPedido) voltar(destino, "erro", e.message); throw e; });
+  atualizarVitrine();
+  voltar(destino, "ok", n ? `${n} ${n === 1 ? "linha atualizada" : "linhas atualizadas"}.` : "Nada mudou.");
+}
+
+/* ── Configurações ──────────────────────────────────────────────────────────────────────────────────────── */
+
+export async function salvarConfigAction(f: FormData) {
+  const a = await requireAdmin();
+  const antes = await q<{ valor: unknown }>("select valor from config where chave = 'pix_chave'");
+  const tipo = texto(f, "pix_tipo") as TipoChave;
+  if (!["telefone", "cpf", "cnpj", "email", "aleatoria"].includes(tipo)) voltar("/admin/config", "erro", "Tipo de chave Pix inválido.");
+  const chaveNova = texto(f, "pix_chave");
+  // A chave Pix decide para onde vai o dinheiro: trocar exige a senha de novo.
+  if (chaveNova !== String(antes[0]?.valor ?? "") && antes[0]) {
+    if (!(await confirmarSenha(a.id, String(f.get("senha_confirma") ?? "")))) voltar("/admin/config", "erro", "Para trocar a chave Pix, digite a sua senha no campo indicado.");
+  }
+  if (chaveNova && !normalizarChave(chaveNova, tipo).replace("+", "")) voltar("/admin/config", "erro", "Chave Pix inválida.");
+  const cep = texto(f, "cep_origem");
+  if (cep && !cepValido(cep)) voltar("/admin/config", "erro", "CEP de origem inválido.");
+  const email = texto(f, "email_pedidos");
+  if (email && !emailValido(email)) voltar("/admin/config", "erro", "E-mail de pedidos inválido.");
+  const gratis = texto(f, "frete_gratis_acima");
+  const gratisC = gratis ? parseReais(gratis) : null;
+  if (gratis && gratisC === null) voltar("/admin/config", "erro", "Valor do frete grátis inválido.");
+  const num = (k: string, min: number, max: number, pad: number) => Math.min(max, Math.max(min, Math.trunc(Number(f.get(k))) || pad));
+  await salvarConfig({
+    whatsapp: soDigitos(texto(f, "whatsapp")) || CONFIG_PADRAO.whatsapp,
+    pix_chave: chaveNova, pix_tipo: tipo,
+    pix_nome: texto(f, "pix_nome").slice(0, 25) || "WT JOIAS", pix_cidade: texto(f, "pix_cidade").slice(0, 15) || "BRASIL",
+    cep_origem: soDigitos(cep),
+    caixa_altura_cm: num("caixa_altura_cm", 1, 100, 7), caixa_largura_cm: num("caixa_largura_cm", 1, 100, 12), caixa_comprimento_cm: num("caixa_comprimento_cm", 1, 100, 17),
+    peso_embalagem_g: num("peso_embalagem_g", 0, 5000, 100),
+    frete_gratis_acima_centavos: gratisC,
+    cidade_local: texto(f, "cidade_local").slice(0, 80),
+    entrega_local_ativa: f.get("entrega_local_ativa") === "on",
+    retirada_ativa: f.get("retirada_ativa") === "on",
+    retirada_endereco: texto(f, "retirada_endereco").slice(0, 200),
+    prazo_pedido_horas: num("prazo_pedido_horas", 1, 168, 24),
+    cartao_ativo: f.get("cartao_ativo") === "on",
+    parcelas_max: num("parcelas_max", 1, 12, 12),
+    oferta_ativa: f.get("oferta_ativa") === "on",
+    vendedor_nome: texto(f, "vendedor_nome").slice(0, 120),
+    vendedor_documento: texto(f, "vendedor_documento").slice(0, 30),
+    vendedor_endereco: texto(f, "vendedor_endereco").slice(0, 200),
+    email_pedidos: email,
+  });
+  atualizarVitrine();
+  revalidatePath("/", "layout");
+  voltar("/admin/config", "ok", "Configurações salvas.");
+}
+
+/* ── Pedidos ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+const PARA_STATUS: Record<string, Status> = {
+  confirmar: "pago", nao_localizado: "aguardando_pagamento", separar: "em_separacao", enviar: "enviado", entregar: "entregue", cancelar: "cancelado", reembolsar: "reembolsado",
+};
+
+export async function acaoPedidoAction(f: FormData) {
+  const a = await requireAdmin();
+  const id = texto(f, "id");
+  const acao = texto(f, "acao");
+  const destino = `/admin/pedidos/${id}`;
+  try {
+    if (acao === "rastreio") {
+      await salvarRastreio(id, texto(f, "rastreio").slice(0, 60), `admin:${a.email}`);
+      voltar(destino, "ok", "Rastreio salvo.");
+    }
+    if (acao === "nota") {
+      await q("update pedidos set observacao_admin = $2 where id = $1", [id, texto(f, "observacao").slice(0, 1000)]);
+      voltar(destino, "ok", "Anotação salva.");
+    }
+    const para = PARA_STATUS[acao];
+    if (!para) voltar(destino, "erro", "Ação desconhecida.");
+    const [p] = await q<{ status: Status }>("select status from pedidos where id = $1", [id]);
+    if (!p || !podeIr(p.status, para)) voltar(destino, "erro", "Esta ação não vale para a situação atual do pedido.");
+    await mudarStatus(id, para, `admin:${a.email}`, acao === "enviar" ? { rastreio: texto(f, "rastreio").slice(0, 60) } : {});
+  } catch (e) {
+    if (e instanceof ErroPedido) voltar(destino, "erro", e.message);
+    throw e;
+  }
+  atualizarVitrine(); // cancelar devolve estoque
+  voltar(destino, "ok", "Pedido atualizado.");
+}

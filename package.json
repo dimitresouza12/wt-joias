@@ -2,31 +2,67 @@
   "name": "wt-joias",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.mjs",
+    "dev:web": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:setup": "node --env-file-if-exists=.env.local scripts/db.mjs setup",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db.mjs migrate",
+    "db:reset": "node --env-file-if-exists=.env.local scripts/db.mjs reset",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-catalogo.mts",
+    "admin:criar": "tsx --env-file-if-exists=.env.local scripts/criar-admin.mts",
+    "test": "tsx --test src/lib/__testes__/*.test.ts",
+    "db:stop": "node scripts/db.mjs stop",
+    "e2e": "node scripts/e2e-loja.mjs",
+    "e2e:mobile": "node scripts/e2e-painel-mobile.mjs",
+    "db:demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo-vendas.mts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "bcryptjs": "^3.0.3",
     "gsap": "^3.15.0",
+    "jose": "^6.2.18",
     "lenis": "^1.3.23",
-    "next": "15.5.18",
+    "next": "15.5.29",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@next/eslint-plugin-next": "^15.5.18",
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.11.4",
+    "embedded-postgres": "^18.6.0-beta.19",
     "eslint": "^9",
-    "eslint-config-next": "15.5.18",
+    "eslint-config-next": "15.5.29",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "playwright": "^1.60.0",
+    "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "sharp": "$sharp",
+    "postcss": "^8.5.23"
+  },
+  "pnpm": {
+    "overrides": {
+      "sharp": "^0.35.5",
+      "postcss": "^8.5.23"
+    }
   }
 }

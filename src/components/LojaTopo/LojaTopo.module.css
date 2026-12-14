@@ -1,0 +1,14 @@
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo { display: block; flex-shrink: 0; }
+.voltar { margin-right: auto; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); }
+.voltar:hover { color: var(--gold); }
+.whats { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; min-height: 44px; display: inline-flex; align-items: center; color: var(--gold); }
+.whats:hover { text-decoration: underline; text-underline-offset: 3px; }
