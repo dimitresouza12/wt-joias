@@ -18,8 +18,9 @@ import {
   MSG_ACESSORIOS, MSG_CATALOGO, MSG_CONSULTOR, MSG_CORDAO, MSG_OFERTA, MSG_PINGENTE,
 } from "@/data/catalogo-inicial";
 
-// A vitrine vem do banco. O painel avisa o site quando algo muda (revalidatePath); 60 s é a rede de segurança.
-export const revalidate = 60;
+// A vitrine vem do banco a cada visita. Com cache, a página montada no build (sem banco) apareceria depois de cada
+// implantação, mostrando peças à venda como "sob consulta".
+export const dynamic = "force-dynamic";
 
 const dec = (m: string) => decodeURIComponent(m);
 

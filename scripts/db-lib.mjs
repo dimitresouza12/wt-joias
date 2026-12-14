@@ -5,11 +5,11 @@ import { spawnSync } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import pg from "pg";
+import { migrate as aplicarMigracoes } from "./db-migrar.mjs";
 import EmbeddedPostgres from "embedded-postgres";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA_DIR = path.join(ROOT, ".data", "postgres");
-const MIGRATIONS_DIR = path.join(ROOT, "db", "migrations");
 
 export const DB_PORT = Number(process.env.PGPORT ?? 5434);
 export const DB_NAME = "wtjoias";
@@ -93,32 +93,7 @@ export async function ensureDatabase() {
   }
 }
 
-export async function migrate(connectionString = ADMIN_URL) {
-  const client = new pg.Client({ connectionString });
-  await client.connect();
-  const aplicadas = [];
-  try {
-    await client.query("create table if not exists schema_migrations (nome text primary key, aplicada_em timestamptz not null default now())");
-    const arquivos = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
-    for (const arq of arquivos) {
-      const { rowCount } = await client.query("select 1 from schema_migrations where nome = $1", [arq]);
-      if (rowCount) continue;
-      await client.query("begin");
-      try {
-        await client.query(fs.readFileSync(path.join(MIGRATIONS_DIR, arq), "utf8"));
-        await client.query("insert into schema_migrations (nome) values ($1)", [arq]);
-        await client.query("commit");
-        aplicadas.push(arq);
-      } catch (err) {
-        await client.query("rollback");
-        throw new Error(`Falha na migração ${arq}: ${err.message}`);
-      }
-    }
-  } finally {
-    await client.end();
-  }
-  return aplicadas;
-}
+export const migrate = (connectionString = ADMIN_URL) => aplicarMigracoes(connectionString);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Postgres "destacado": iniciado pelo pg_ctl, fora do ciclo de vida do Node. Se o servidor de desenvolvimento for

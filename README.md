@@ -55,11 +55,11 @@ ADMIN_EMAIL=email@dominio.com ADMIN_PASSWORD='uma-senha-longa' npm run admin:cri
 
 ## 🌐 Publicar no Easypanel
 
-1. **Postgres**: criar um serviço Postgres e apontar `DATABASE_URL`. Rodar `npm run db:migrate` e `npm run db:seed` (importa as 101 peças, sem preço) uma vez.
+1. **Postgres**: criar um serviço Postgres (nome sugerido `wt-joias-db`) e copiar a URL interna para `DATABASE_URL`. **Não é preciso rodar comando**: na subida (`npm start`, `scripts/start.mts`) o site cria as tabelas, importa as 101 peças (sem preço) se o banco estiver vazio e cria o primeiro acesso do painel com `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 2. **Volume persistente** para as fotos: montar em `/data/uploads` e definir `UPLOAD_DIR=/data/uploads`. **Entrar no backup junto com o banco.**
 3. **Variáveis**: `DATABASE_URL`, `AUTH_SECRET` (32+ bytes aleatórios), `UPLOAD_DIR`, `SITE_URL=https://wtjoias.com.br`, `PAINEL_HOST=painel.wtjoias.com.br`, `PAINEL_URL=https://painel.wtjoias.com.br`, `SUPERFRETE_TOKEN`, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`. Nunca definir `FRETE_FAKE` nem `CARTAO_SANDBOX` em produção.
 4. **Domínios**: no serviço do Easypanel, cadastrar **os dois** domínios (`wtjoias.com.br` e `painel.wtjoias.com.br`), com HTTPS. No Cloudflare, criar o registro `painel` apontando para o mesmo servidor, também com proxy ligado.
-5. **Criar o acesso do lojista** com `npm run admin:criar` e entregar a senha por canal seguro.
+5. **Acesso do lojista**: definir `ADMIN_EMAIL` e `ADMIN_PASSWORD` (10 caracteres ou mais) antes da primeira implantação. Depois de entrar no painel, trocar a senha e apagar `ADMIN_PASSWORD`. Para redefinir uma senha esquecida: `npm run admin:criar` no console.
 6. **Webhook do Mercado Pago**: cadastrar `https://wtjoias.com.br/api/mp/webhook` (aplicação do tipo **API de Orders**, evento "Order (Mercado Pago)") e copiar o segredo para `MP_WEBHOOK_SECRET`.
 7. **Cloudflare**: manter o site atrás do proxy e **restringir a origem aos IPs da Cloudflare**. O limite de tentativas (login, pedidos, CEP) usa o IP do cabeçalho `cf-connecting-ip`; se a origem ficar aberta, esse cabeçalho pode ser forjado.
 8. **Teste real**: um pedido de R$ 1,00 no Pix e outro no cartão antes de divulgar.
