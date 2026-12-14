@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 
 /**
- * Cartão pelo Mercado Pago, dentro do site (Checkout Transparente).
+ * Cartão pelo Mercado Pago, dentro do site (Checkout Transparente, API de Orders: /v1/orders).
+ * No painel do Mercado Pago, o webhook usa o evento "Order (Mercado Pago)".
  * O número do cartão NUNCA passa pelo nosso servidor: o navegador troca os dados por um token (Secure Fields do
  * MercadoPago.js) e só o token chega aqui. ATENÇÃO: este adaptador foi escrito contra a documentação pública e
  * precisa ser validado com as credenciais de TESTE da conta do lojista antes de ir ao ar.
@@ -32,16 +33,21 @@ export type ResultadoCartao = {
 };
 
 const MENSAGENS: Record<string, string> = {
-  cc_rejected_insufficient_amount: "Saldo insuficiente no cartão.",
-  cc_rejected_bad_filled_card_number: "Número do cartão incorreto.",
-  cc_rejected_bad_filled_date: "Validade incorreta.",
-  cc_rejected_bad_filled_security_code: "Código de segurança incorreto.",
-  cc_rejected_bad_filled_other: "Confira os dados do cartão.",
-  cc_rejected_call_for_authorize: "O banco pediu autorização. Ligue para o banco ou use outro cartão.",
-  cc_rejected_card_disabled: "Cartão desabilitado. Use outro cartão.",
-  cc_rejected_high_risk: "Pagamento recusado por segurança. Use outro cartão ou pague no Pix.",
-  cc_rejected_max_attempts: "Limite de tentativas atingido. Use outro cartão ou pague no Pix.",
-  cc_rejected_duplicated_payment: "Já existe um pagamento igual a este.",
+  insufficient_amount: "Saldo insuficiente no cartão.",
+  card_insufficient_amount: "Saldo insuficiente no cartão.",
+  bad_filled_card_data: "Confira os dados do cartão.",
+  invalid_card_token: "Confira os dados do cartão e tente de novo.",
+  required_call_for_authorize: "O banco pediu autorização. Ligue para o banco ou use outro cartão.",
+  card_disabled: "Cartão desabilitado. Use outro cartão.",
+  high_risk: "Pagamento recusado por segurança. Use outro cartão ou pague no Pix.",
+  max_attempts_exceeded: "Limite de tentativas atingido. Use outro cartão ou pague no Pix.",
+  amount_limit_exceeded: "O valor passa do limite do cartão. Use outro cartão ou pague no Pix.",
+  invalid_installments: "Este cartão não aceita esse número de parcelas.",
+};
+
+type Order = {
+  id?: string; status?: string; status_detail?: string; external_reference?: string; total_amount?: string;
+  transactions?: { payments?: { status?: string; status_detail?: string }[] };
 };
 
 export async function cobrarCartao(p: {
@@ -53,11 +59,12 @@ export async function cobrarCartao(p: {
   if (modo === "sandbox") {
     const fim = p.cartao.token.replace("sandbox-", "");
     if (fim === "1111") return { status: "aprovado", paymentId: `sbx-${p.codigo}-${p.tentativa}`, mensagem: "Pagamento aprovado." };
-    return { status: "recusado", detalhe: "cc_rejected_other_reason", mensagem: "Pagamento recusado pelo banco. Use outro cartão ou pague no Pix." };
+    return { status: "recusado", detalhe: "rejected_by_issuer", mensagem: "Pagamento recusado pelo banco. Use outro cartão ou pague no Pix." };
   }
 
+  const valor = (p.valorCentavos / 100).toFixed(2);
   try {
-    const r = await fetch("https://api.mercadopago.com/v1/payments", {
+    const r = await fetch("https://api.mercadopago.com/v1/orders", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
@@ -66,25 +73,39 @@ export async function cobrarCartao(p: {
         "X-Idempotency-Key": `${p.codigo}-${p.tentativa}`,
       },
       body: JSON.stringify({
-        transaction_amount: p.valorCentavos / 100,
-        token: p.cartao.token,
-        description: `WT Joias · pedido ${p.numero}`,
-        installments: p.cartao.parcelas,
-        payment_method_id: p.cartao.paymentMethodId,
-        ...(p.cartao.issuerId ? { issuer_id: Number(p.cartao.issuerId) } : {}),
-        payer: { email: p.email, identification: { type: "CPF", number: p.cpf } },
+        type: "online",
+        processing_mode: "automatic",
+        total_amount: valor,
         external_reference: p.codigo,
-        statement_descriptor: "WTJOIAS",
-        notification_url: `${process.env.SITE_URL ?? ""}/api/mp/webhook`,
+        description: `WT Joias · pedido ${p.numero}`,
+        payer: { email: p.email, identification: { type: "CPF", number: p.cpf } },
+        transactions: {
+          payments: [{
+            amount: valor,
+            payment_method: {
+              id: p.cartao.paymentMethodId,
+              type: "credit_card",
+              token: p.cartao.token,
+              installments: p.cartao.parcelas,
+              statement_descriptor: "WTJOIAS",
+            },
+          }],
+        },
       }),
       signal: AbortSignal.timeout(20_000),
     });
-    const j = (await r.json().catch(() => ({}))) as { id?: number; status?: string; status_detail?: string };
-    const id = j.id ? String(j.id) : undefined;
-    if (j.status === "approved") return { status: "aprovado", paymentId: id, mensagem: "Pagamento aprovado." };
-    if (j.status === "in_process" || j.status === "pending") return { status: "em_analise", paymentId: id, mensagem: "Pagamento em análise. Avisamos por e-mail assim que for aprovado." };
-    if (j.status === "rejected") return { status: "recusado", paymentId: id, detalhe: j.status_detail, mensagem: MENSAGENS[j.status_detail ?? ""] ?? "Pagamento recusado. Use outro cartão ou pague no Pix." };
-    console.error("[mp] resposta inesperada", r.status, j.status, j.status_detail);
+    const j = (await r.json().catch(() => ({}))) as Order & { data?: Order; errors?: unknown };
+    const order = j.data ?? j; // recusa costuma vir como erro HTTP, com a order dentro de "data"
+    const id = order.id;
+    const detalhe = order.transactions?.payments?.[0]?.status_detail ?? order.status_detail;
+    if (order.status === "processed") return { status: "aprovado", paymentId: id, mensagem: "Pagamento aprovado." };
+    if (r.ok && ["created", "processing", "in_review", "action_required"].includes(order.status ?? "")) {
+      return { status: "em_analise", paymentId: id, mensagem: "Pagamento em análise. Avisamos por e-mail assim que for aprovado." };
+    }
+    if (order.status === "failed" || order.status === "canceled" || r.status === 402) {
+      return { status: "recusado", paymentId: id, detalhe, mensagem: MENSAGENS[detalhe ?? ""] ?? "Pagamento recusado. Use outro cartão ou pague no Pix." };
+    }
+    console.error("[mp] resposta inesperada", r.status, order.status, order.status_detail, JSON.stringify(j.errors ?? "").slice(0, 500));
     return { status: "erro", mensagem: "Não foi possível processar o cartão agora. Tente de novo ou pague no Pix." };
   } catch (e) {
     console.error("[mp] falha de rede", e instanceof Error ? e.message : e);
@@ -92,18 +113,20 @@ export async function cobrarCartao(p: {
   }
 }
 
-/** Consulta um pagamento (usado pelo webhook: nunca confiamos só no que chega na notificação). */
+/** Consulta uma order (usado pelo webhook: nunca confiamos só no que chega na notificação). "approved" = dinheiro creditado. */
 export async function consultarPagamento(id: string): Promise<{ status: string; externalReference: string; valorCentavos: number } | null> {
-  if (!/^\d{3,20}$/.test(id)) return null;
+  if (!/^ORD[0-9A-Z]{10,40}$/i.test(id)) return null;
   try {
-    const r = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, {
+    const r = await fetch(`https://api.mercadopago.com/v1/orders/${id.toUpperCase()}`, {
       headers: { Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}` },
       signal: AbortSignal.timeout(12_000),
     });
     if (!r.ok) return null;
-    const j = (await r.json()) as { status?: string; external_reference?: string; transaction_amount?: number };
-    if (!j.status || !j.external_reference || typeof j.transaction_amount !== "number") return null;
-    return { status: j.status, externalReference: j.external_reference, valorCentavos: Math.round(j.transaction_amount * 100) };
+    const o = (await r.json()) as Order;
+    const valor = Number(o.total_amount);
+    if (!o.status || !o.external_reference || !Number.isFinite(valor)) return null;
+    const status = o.status === "processed" && o.status_detail === "accredited" ? "approved" : o.status;
+    return { status, externalReference: o.external_reference, valorCentavos: Math.round(valor * 100) };
   } catch {
     return null;
   }
@@ -117,8 +140,11 @@ export function assinaturaValida(headers: Headers, dataId: string): boolean {
   const partes = Object.fromEntries(assinatura.split(",").map((s) => s.trim().split("=") as [string, string]));
   const ts = partes.ts, v1 = partes.v1;
   if (!ts || !v1) return false;
-  const manifest = `id:${dataId.toLowerCase()};request-id:${headers.get("x-request-id") ?? ""};ts:${ts};`;
-  const esperado = crypto.createHmac("sha256", segredo).update(manifest).digest("hex");
-  const a = Buffer.from(esperado), b = Buffer.from(v1);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  // A documentação manda o id em minúsculas; aceitamos também como veio (nos dois casos só vale com o segredo certo).
+  const recebido = Buffer.from(v1);
+  return [dataId.toLowerCase(), dataId].some((id) => {
+    const manifest = `id:${id};request-id:${headers.get("x-request-id") ?? ""};ts:${ts};`;
+    const esperado = Buffer.from(crypto.createHmac("sha256", segredo).update(manifest).digest("hex"));
+    return esperado.length === recebido.length && crypto.timingSafeEqual(esperado, recebido);
+  });
 }
