@@ -7,6 +7,8 @@ import { z } from "zod";
 import { confirmarSenha, entrar, requireAdmin, sair, trocarSenha } from "@/lib/auth";
 import { CONFIG_PADRAO, salvarConfig } from "@/lib/config";
 import { q, tx } from "@/lib/db";
+import { aceitarConvite, buscarConvite, cancelarConvite, criarConvite, ehPrincipal, removerAcesso } from "@/lib/convites";
+import { podeTentar } from "@/lib/limite";
 import { apagarFotoProduto } from "@/lib/arquivos";
 import { ErroPedido, mudarStatus, podeIr, salvarRastreio, type Status } from "@/lib/pedidos";
 import { cepValido, emailValido, parseReais, slugify, soDigitos } from "@/lib/util";
@@ -43,6 +45,59 @@ export async function trocarSenhaAction(f: FormData) {
   if (!r.ok) voltar("/admin/conta", "erro", r.erro);
   await sair();
   redirect("/admin/login?ok=" + encodeURIComponent("Senha trocada. Entre de novo."));
+}
+
+/* ── Acessos ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+async function exigirPrincipal() {
+  const a = await requireAdmin();
+  if (!(await ehPrincipal(a.id))) voltar("/admin/conta", "erro", "Só o administrador principal pode mexer nos acessos.");
+  return a;
+}
+
+export async function convidarAction(_: unknown, f: FormData): Promise<{ erro?: string; link?: string; email?: string }> {
+  const a = await exigirPrincipal();
+  const email = texto(f, "email").toLowerCase().slice(0, 160);
+  if (!emailValido(email)) return { erro: "Digite um e-mail válido." };
+  if (!(await confirmarSenha(a.id, String(f.get("senha") ?? "")))) return { erro: "A sua senha não confere." };
+  const token = await criarConvite(email, a.id);
+  if (!token) return { erro: "Esse e-mail já tem acesso ao painel." };
+  const h = await headers();
+  const base = (process.env.PAINEL_URL || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`).replace(/\/$/, "");
+  revalidatePath("/admin/conta");
+  return { link: `${base}/admin/convite/${token}`, email };
+}
+
+export async function cancelarConviteAction(f: FormData) {
+  await exigirPrincipal();
+  await cancelarConvite(texto(f, "email"));
+  voltar("/admin/conta", "ok", "Convite cancelado.");
+}
+
+export async function removerAcessoAction(f: FormData) {
+  const a = await exigirPrincipal();
+  const id = texto(f, "id");
+  if (id === a.id) voltar("/admin/conta", "erro", "Você não pode remover o seu próprio acesso.");
+  await removerAcesso(id);
+  voltar("/admin/conta", "ok", "Acesso removido.");
+}
+
+/** Pública (como o login): quem abre o link do convite ainda não tem conta. */
+export async function aceitarConviteAction(_: unknown, f: FormData): Promise<{ erro?: string }> {
+  const h = await headers();
+  const ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
+  if (!podeTentar(`convite:${ip}`, 10, 15 * 60_000)) return { erro: "Muitas tentativas. Espere 15 minutos." };
+  const token = texto(f, "token");
+  const nome = texto(f, "nome").slice(0, 60);
+  const senha = String(f.get("nova") ?? "");
+  if (nome.length < 2) return { erro: "Digite o seu nome." };
+  if (senha.length < 10) return { erro: "A senha precisa ter pelo menos 10 caracteres." };
+  if (senha !== String(f.get("confirma") ?? "")) return { erro: "A confirmação não é igual à senha." };
+  const email = (await buscarConvite(token)) && (await aceitarConvite(token, nome, senha));
+  if (!email) return { erro: "Este convite expirou ou já foi usado. Peça um novo link." };
+  const r = await entrar(email, senha, ip);
+  if (!r.ok) redirect("/admin/login?ok=" + encodeURIComponent("Conta criada. Entre com a sua senha."));
+  redirect("/admin");
 }
 
 /* ── Categorias ─────────────────────────────────────────────────────────────────────────────────────────── */
