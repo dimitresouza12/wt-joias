@@ -12,14 +12,14 @@ import styles from "./PainelShell.module.css";
 type Item = { href: string; rotulo: string; icone: NomeIcone; badge?: number };
 type Grupo = { titulo: string; itens: Item[] };
 
-type Props = { email: string; aConferir: number; aEnviar: number; lojaUrl: string; children: React.ReactNode };
+type Props = { email: string; nome: string; principal: boolean; aConferir: number; aEnviar: number; lojaUrl: string; children: React.ReactNode };
 
 /**
  * Moldura do painel.
  * Computador: menu lateral fixo. Celular: barra de abas embaixo (o polegar alcança tudo), botão "+ Novo" no centro para
  * cadastrar produto com a câmera, e o menu completo numa gaveta ("Mais").
  */
-export default function PainelShell({ email, aConferir, aEnviar, lojaUrl, children }: Props) {
+export default function PainelShell({ email, nome, principal, aConferir, aEnviar, lojaUrl, children }: Props) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const lateral = useRef<HTMLElement>(null);
@@ -58,7 +58,13 @@ export default function PainelShell({ email, aConferir, aEnviar, lojaUrl, childr
         { href: "/admin/categorias", rotulo: "Categorias", icone: "categorias" },
       ],
     },
-    { titulo: "Loja", itens: [{ href: "/admin/config", rotulo: "Configurações", icone: "config" }] },
+    {
+      titulo: "Loja",
+      itens: [
+        { href: "/admin/config", rotulo: "Configurações", icone: "config" },
+        ...(principal ? [{ href: "/admin/acessos", rotulo: "Acessos", icone: "pessoas" as const }] : []),
+      ],
+    },
   ];
 
   const ativo = (href: string) =>
@@ -111,7 +117,7 @@ export default function PainelShell({ email, aConferir, aEnviar, lojaUrl, childr
           <a href={lojaUrl} target="_blank" rel="noopener noreferrer" className={styles.rodapeLink}><Icone nome="loja" /> Ver a loja</a>
           <Link href="/admin/conta" className={styles.usuario} title="Minha conta e senha">
             <span className={styles.avatar} aria-hidden="true">{inicial}</span>
-            <span className={styles.usuarioTexto}><b>Lojista</b><small>{email}</small></span>
+            <span className={styles.usuarioTexto}><b>{nome || "Lojista"}</b><small>{email}</small></span>
           </Link>
           <form action={sairAction}><button type="submit" className={styles.rodapeLink}><Icone nome="sair" /> Sair</button></form>
         </div>

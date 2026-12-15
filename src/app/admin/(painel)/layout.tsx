@@ -1,13 +1,15 @@
 import PainelShell from "@/components/PainelShell/PainelShell";
 import { requireAdmin } from "@/lib/auth";
+import { ehPrincipal } from "@/lib/convites";
 import { q } from "@/lib/db";
 
 /** Tudo dentro de (painel) exige login: sem sessão, redireciona para /admin/login. */
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
+  const principal = await ehPrincipal(admin.id);
   const [{ aConferir, aEnviar }] = await q<{ aConferir: number; aEnviar: number }>(
     `select (count(*) filter (where status = 'pagamento_informado'))::int as "aConferir",
             (count(*) filter (where status in ('pago','em_separacao')))::int as "aEnviar" from pedidos`);
   const lojaUrl = process.env.SITE_URL ?? "/";
-  return <PainelShell email={admin.email} aConferir={aConferir} aEnviar={aEnviar} lojaUrl={lojaUrl}>{children}</PainelShell>;
+  return <PainelShell email={admin.email} nome={admin.nome} principal={principal} aConferir={aConferir} aEnviar={aEnviar} lojaUrl={lojaUrl}>{children}</PainelShell>;
 }

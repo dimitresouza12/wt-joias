@@ -64,22 +64,22 @@ export async function convidarAction(_: unknown, f: FormData): Promise<{ erro?: 
   if (!token) return { erro: "Esse e-mail já tem acesso ao painel." };
   const h = await headers();
   const base = (process.env.PAINEL_URL || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`).replace(/\/$/, "");
-  revalidatePath("/admin/conta");
+  revalidatePath("/admin/acessos");
   return { link: `${base}/admin/convite/${token}`, email };
 }
 
 export async function cancelarConviteAction(f: FormData) {
   await exigirPrincipal();
   await cancelarConvite(texto(f, "email"));
-  voltar("/admin/conta", "ok", "Convite cancelado.");
+  voltar("/admin/acessos", "ok", "Convite cancelado.");
 }
 
 export async function removerAcessoAction(f: FormData) {
   const a = await exigirPrincipal();
   const id = texto(f, "id");
-  if (id === a.id) voltar("/admin/conta", "erro", "Você não pode remover o seu próprio acesso.");
+  if (id === a.id) voltar("/admin/acessos", "erro", "Você não pode remover o seu próprio acesso.");
   await removerAcesso(id);
-  voltar("/admin/conta", "ok", "Acesso removido.");
+  voltar("/admin/acessos", "ok", "Acesso removido.");
 }
 
 /** Pública (como o login): quem abre o link do convite ainda não tem conta. */
@@ -304,22 +304,24 @@ export async function salvarPrecosAction(f: FormData) {
 
 export async function salvarConfigAction(f: FormData) {
   const a = await requireAdmin();
+  const aba = String(f.get("aba") ?? "");
+  const rota = `/admin/config?aba=${["pagamentos", "envio", "loja", "vendedor"].includes(aba) ? aba : "pagamentos"}`;
   const antes = await q<{ valor: unknown }>("select valor from config where chave = 'pix_chave'");
   const tipo = texto(f, "pix_tipo") as TipoChave;
-  if (!["telefone", "cpf", "cnpj", "email", "aleatoria"].includes(tipo)) voltar("/admin/config", "erro", "Tipo de chave Pix inválido.");
+  if (!["telefone", "cpf", "cnpj", "email", "aleatoria"].includes(tipo)) voltar(rota, "erro", "Tipo de chave Pix inválido.");
   const chaveNova = texto(f, "pix_chave");
   // A chave Pix decide para onde vai o dinheiro: trocar exige a senha de novo.
   if (chaveNova !== String(antes[0]?.valor ?? "") && antes[0]) {
-    if (!(await confirmarSenha(a.id, String(f.get("senha_confirma") ?? "")))) voltar("/admin/config", "erro", "Para trocar a chave Pix, digite a sua senha no campo indicado.");
+    if (!(await confirmarSenha(a.id, String(f.get("senha_confirma") ?? "")))) voltar(rota, "erro", "Para trocar a chave Pix, digite a sua senha no campo indicado.");
   }
-  if (chaveNova && !normalizarChave(chaveNova, tipo).replace("+", "")) voltar("/admin/config", "erro", "Chave Pix inválida.");
+  if (chaveNova && !normalizarChave(chaveNova, tipo).replace("+", "")) voltar(rota, "erro", "Chave Pix inválida.");
   const cep = texto(f, "cep_origem");
-  if (cep && !cepValido(cep)) voltar("/admin/config", "erro", "CEP de origem inválido.");
+  if (cep && !cepValido(cep)) voltar(rota, "erro", "CEP de origem inválido.");
   const email = texto(f, "email_pedidos");
-  if (email && !emailValido(email)) voltar("/admin/config", "erro", "E-mail de pedidos inválido.");
+  if (email && !emailValido(email)) voltar(rota, "erro", "E-mail de pedidos inválido.");
   const gratis = texto(f, "frete_gratis_acima");
   const gratisC = gratis ? parseReais(gratis) : null;
-  if (gratis && gratisC === null) voltar("/admin/config", "erro", "Valor do frete grátis inválido.");
+  if (gratis && gratisC === null) voltar(rota, "erro", "Valor do frete grátis inválido.");
   const num = (k: string, min: number, max: number, pad: number) => Math.min(max, Math.max(min, Math.trunc(Number(f.get(k))) || pad));
   await salvarConfig({
     whatsapp: soDigitos(texto(f, "whatsapp")) || CONFIG_PADRAO.whatsapp,
@@ -345,7 +347,7 @@ export async function salvarConfigAction(f: FormData) {
   });
   atualizarVitrine();
   revalidatePath("/", "layout");
-  voltar("/admin/config", "ok", "Configurações salvas.");
+  voltar(rota, "ok", "Configurações salvas.");
 }
 
 /* ── Pedidos ────────────────────────────────────────────────────────────────────────────────────────────── */

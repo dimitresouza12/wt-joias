@@ -72,22 +72,23 @@
   margin: 0 0 1rem;
 }
 
-/* Seção de configuração: explicação à esquerda, campos num cartão à direita (some o "paredão de formulário") */
-.secao {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.85rem;
-  padding: 1.6rem 0;
-  border-top: 1px solid var(--border);
+/* Configurações: grupos e linhas de ajuste (rótulo à esquerda, controle à direita), separados por linhas finas */
+.bloco { padding: 1.6rem 0 0.4rem; border-top: 1px solid var(--border); }
+.bloco:first-of-type { border-top: 0; padding-top: 0; }
+.blocoTitulo { margin: 0; font-family: var(--font-title); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.005em; }
+.blocoDesc { margin: 0.3rem 0 0; max-width: 60ch; font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+.ajustes { margin-top: 0.7rem; }
+.ajuste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem 1.6rem; padding: 0.95rem 0; border-top: 1px solid var(--border); min-width: 0; }
+.ajuste:first-child { border-top: 0; }
+.ajusteTexto { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.ajusteRotulo { font-size: 0.92rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.ajusteControle { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+@media (min-width: 720px) {
+  .ajuste { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1fr); align-items: start; }
+  .ajusteControle { max-width: 380px; }
 }
-.secao:first-of-type { border-top: 0; padding-top: 0.2rem; }
-.secaoTexto { min-width: 0; }
-.secaoTitulo { margin: 0; font-family: var(--font-title); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.005em; }
-.secaoDesc { margin: 0.35rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--muted); max-width: 44ch; }
-.secaoCampos { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.35rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 1rem; }
-@media (min-width: 960px) {
-  .secao { grid-template-columns: minmax(220px, 0.34fr) minmax(0, 1fr); gap: 2.2rem; }
-}
+.mini { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; font-size: 0.8rem; color: var(--muted); }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .grupoCampos { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .nota { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
 .notaAlerta { color: #9a2222; }
@@ -289,5 +290,4 @@ a.kpi:hover { border-color: var(--gold-fill); }
   .filtros { gap: 0.4rem; }
   .filtro { padding: 0.4rem 0.85rem; font-size: 0.84rem; }
   .cartao { padding: 1.05rem 1.05rem; }
-  .secaoCampos { padding: 1.05rem; }
 }

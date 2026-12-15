@@ -31,16 +31,27 @@ export const Cartao = ({ titulo, children, destaque }: { titulo?: string; childr
   </section>
 );
 
-/** Bloco de configuração: título e explicação à esquerda, campos no cartão à direita (empilha no celular). */
-export const Secao = ({ titulo, desc, children }: { titulo: string; desc?: string; children: ReactNode }) => (
-  <section className={styles.secao}>
-    <div className={styles.secaoTexto}>
-      <h2 className={styles.secaoTitulo}>{titulo}</h2>
-      {desc && <p className={styles.secaoDesc}>{desc}</p>}
-    </div>
-    <div className={styles.secaoCampos}>{children}</div>
+/** Grupo de ajustes dentro de uma aba: título, explicação curta e as linhas (sem cartão em volta de cada grupo). */
+export const Bloco = ({ titulo, desc, children }: { titulo: string; desc?: string; children: ReactNode }) => (
+  <section className={styles.bloco}>
+    <h3 className={styles.blocoTitulo}>{titulo}</h3>
+    {desc && <p className={styles.blocoDesc}>{desc}</p>}
+    <div className={styles.ajustes}>{children}</div>
   </section>
 );
+
+/** Uma linha de ajuste: o que é e a dica à esquerda, o controle à direita (empilha no celular). `grupo` vale para vários campos juntos. */
+export const Ajuste = ({ rotulo, dica, grupo, children }: { rotulo: string; dica?: string; grupo?: boolean; children: ReactNode }) => {
+  const texto = (
+    <span className={styles.ajusteTexto}>
+      <span className={styles.ajusteRotulo}>{rotulo}</span>
+      {dica && <span className={styles.dica}>{dica}</span>}
+    </span>
+  );
+  return grupo
+    ? <div className={styles.ajuste} role="group" aria-label={rotulo}>{texto}<div className={styles.ajusteControle}>{children}</div></div>
+    : <label className={styles.ajuste}>{texto}<span className={styles.ajusteControle}>{children}</span></label>;
+};
 
 /** Rodapé de listas longas: "Mostrando 1–25 de 101" e botões Anterior/Próxima (links, sem JavaScript). */
 export function Paginacao({ pagina, total, porPagina, href }: { pagina: number; total: number; porPagina: number; href: (pagina: number) => string }) {

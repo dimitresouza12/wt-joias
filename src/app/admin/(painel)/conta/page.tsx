@@ -1,14 +1,13 @@
 import { trocarSenhaAction } from "@/app/admin/acoes";
-import Acessos from "@/components/Acessos/Acessos";
+import Link from "next/link";
 import { Campo, Cartao, Pagina, css } from "@/components/AdminUI/AdminUI";
 import { requireAdmin } from "@/lib/auth";
-import { ehPrincipal, listarAcessos, listarConvites } from "@/lib/convites";
+import { ehPrincipal } from "@/lib/convites";
 
 export default async function Conta({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { ok, erro } = await searchParams;
   const eu = await requireAdmin();
   const principal = await ehPrincipal(eu.id);
-  const [acessos, convites] = principal ? await Promise.all([listarAcessos(), listarConvites()]) : [[], []];
   return (
     <Pagina titulo="Minha conta" sub="Troque a sua senha. Depois de trocar, você entra de novo." ok={ok} erro={erro}>
       <Cartao titulo="Trocar senha">
@@ -26,7 +25,9 @@ export default async function Conta({ searchParams }: { searchParams: Promise<{ 
         <>
           <div className={css.espaco} />
           <Cartao titulo="Acessos ao painel">
-            <Acessos acessos={acessos} convites={convites} euId={eu.id} />
+            <p className={css.nota}>Crie o acesso do cliente, veja quem entra e remova quem não deve mais entrar.</p>
+            <div className={css.espaco} />
+            <Link href="/admin/acessos" className={css.botaoSec}>Gerenciar acessos</Link>
           </Cartao>
         </>
       )}

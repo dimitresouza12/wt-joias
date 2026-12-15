@@ -67,6 +67,7 @@ try {
 
   etapa("Painel: configurações (cidade com entrega grátis, CEP de origem)");
   await ap.goto(PAINEL + "/admin/config", { waitUntil: "load" });
+  await ap.getByRole("tab", { name: /Envio/ }).click();
   await ap.fill('input[name="cidade_local"]', "Sobral");
   await ap.fill('input[name="cep_origem"]', "62010-010");
   await ap.fill('input[name="retirada_endereco"]', "Retirar na loja WT Joias (combinamos o horário)");
