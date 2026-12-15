@@ -247,6 +247,26 @@
   .selectBtn { opacity: 1; }
 }
 
+/* Sacola (peças à venda): sempre visível */
+.sacolaBtn { width: 40px; height: 40px; opacity: 1; color: #fff; }
+
+/* Símbolo do WhatsApp nas peças sem preço: só indica, o toque na foto é que abre a conversa */
+.zap {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(5, 5, 5, 0.66);
+  border: 1px solid rgba(201, 162, 76, 0.45);
+  color: #e6c879;
+  pointer-events: none;
+}
+
 /* Carrossel horizontal com scroll-snap — swipe no mobile, arraste no desktop */
 .itemScroller {
   display: flex;

@@ -96,6 +96,36 @@
   color: var(--gold);
 }
 
+/* ── Sacola e WhatsApp no topo ── */
+.acoes { display: flex; align-items: center; gap: 0.35rem; }
+.acao {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--gold);
+  cursor: pointer;
+}
+.acao:hover { background: rgba(201, 162, 76, 0.14); }
+.qtdSacola {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
 /* ── Conteúdo central ── */
 .content {
   position: relative;
@@ -379,7 +409,7 @@
 
 @media (max-width: 640px) {
   .nav { display: none; }
-  .burger { display: flex; }
+  .burger { display: flex; width: 44px; height: 44px; align-items: center; }
   .scrollLine { height: 40px; }
   .headline { font-size: clamp(1.6rem, 7.2vw, 2.8rem); }
   .eyebrow { font-size: 0.6rem; letter-spacing: 0.32em; padding: 0.45rem 0.85rem; }

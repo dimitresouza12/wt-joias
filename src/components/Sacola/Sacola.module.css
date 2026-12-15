@@ -37,7 +37,9 @@
 
 @media (max-width: 640px) {
   .barra { bottom: clamp(5.75rem, 20vw, 6.5rem); padding: 0.6rem 0.9rem; }
-  .empilhada { bottom: calc(clamp(5.75rem, 20vw, 6.5rem) + 7.2rem); }
+  .empilhada { bottom: calc(clamp(5.75rem, 20vw, 6.5rem) + 4.9rem); }
+  .titulo { white-space: nowrap; }
+  .finalizar { padding: 0.65rem 0.8rem; letter-spacing: 0.05em; }
 }
 
 /* ── Gaveta ── */

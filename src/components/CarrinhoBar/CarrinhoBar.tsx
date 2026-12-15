@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useCarrinho, type CarrinhoItem } from "@/context/CarrinhoContext";
+import IconeWhats from "@/components/IconeWhats/IconeWhats";
 import styles from "./CarrinhoBar.module.css";
 
 type Props = { phone: string };
@@ -89,8 +90,9 @@ export default function CarrinhoBar({ phone }: Props) {
           target="_blank"
           rel="noopener noreferrer"
           className={styles.cta}
+          aria-label="Enviar a seleção pelo WhatsApp"
         >
-          Cotar {items.length === 1 ? "peça" : "peças"} no WhatsApp
+          <IconeWhats tamanho={17} /> Enviar
         </a>
       </div>
     </div>

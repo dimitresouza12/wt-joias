@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import IconeWhats from "@/components/IconeWhats/IconeWhats";
 import Icone from "@/components/Icone/Icone";
 import { brl, parseReais } from "@/lib/util";
 import styles from "./PreviewPeca.module.css";
@@ -68,7 +69,7 @@ export default function PreviewPeca({ dados }: { dados: PreviewDados }) {
               <article className={styles.card}>
                 <div className={styles.foto}>
                   {imagem}
-                  <span className={styles.overlay}>{!r.aVenda ? "Cotar no WhatsApp →" : r.esgotado ? "Esgotado" : "Ver e comprar →"}</span>
+                  <span className={styles.overlay}>{!r.aVenda ? <IconeWhats tamanho={14} /> : r.esgotado ? "Esgotado" : "Ver e comprar →"}</span>
                 </div>
                 <h4 className={styles.nome}>{dados.nome || "Nome do produto"}</h4>
                 {dados.detalhe && <p className={styles.detalhe}>{dados.detalhe}</p>}
@@ -87,7 +88,7 @@ export default function PreviewPeca({ dados }: { dados: PreviewDados }) {
                 {dados.detalhe && <p className={styles.detalhe}>{dados.detalhe}</p>}
                 {r.aVenda ? (
                   <p className={styles.jpreco}>{sel?.original && <s>{brl(sel.original)}</s>}{brl(sel?.efetivo ?? 0)}</p>
-                ) : <p className={styles.consulta}>Sem preço: o botão vira “Cotar no WhatsApp”.</p>}
+                ) : <p className={styles.consulta}>Sem preço: a peça abre o WhatsApp.</p>}
                 {dados.descricao && <p className={styles.desc}>{dados.descricao}</p>}
                 {r.vs.length > 1 && (
                   <div className={styles.opcoes}>

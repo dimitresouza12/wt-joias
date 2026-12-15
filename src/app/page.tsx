@@ -63,8 +63,8 @@ export default async function Page() {
           },
           { label: "Coleção",   href: "#colecao"   },
           { label: "Conceito",  href: "#conceito"  },
-          { label: "Cotar",     href: "#consultor" },
         ]}
+        whatsappHref={WA_BASE + MSG_CONSULTOR}
       />
 
       {/* 02 — Catálogo completo com fotos — logo após o Hero para reduzir rolagem até as peças */}

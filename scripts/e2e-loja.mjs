@@ -297,7 +297,7 @@ try {
 
   etapa("Vitrine: peças sem preço continuam com WhatsApp");
   const h = await (await fetch(BASE + "/")).text();
-  const nPecas = (h.match(/Cotar [^"<]{3,80} no WhatsApp/g) ?? []).length;
+  const nPecas = (h.match(/Perguntar sobre [^"<]{3,80} no WhatsApp/g) ?? []).length;
   ok(nPecas >= 55, `a página inicial lista as peças sob consulta de cada categoria (${nPecas} links de WhatsApp na primeira dobra de cada uma)`);
 
   await print(p, "pedido-enviado");

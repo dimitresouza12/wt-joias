@@ -6,6 +6,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
 import { useCarrinho } from "@/context/CarrinhoContext";
+import Icone from "@/components/Icone/Icone";
+import IconeWhats from "@/components/IconeWhats/IconeWhats";
 import SeletorVariacao from "@/components/SeletorVariacao/SeletorVariacao";
 import type { CategoriaVitrine, PecaVitrine } from "@/lib/catalogo";
 import { brl } from "@/lib/util";
@@ -337,8 +339,17 @@ function PecaCard({
   const images = p.images && p.images.length > 0 ? p.images : [p.src];
   const multi  = images.length > 1;
 
-  const { toggle, isSelected } = useCarrinho();
+  const { toggle, isSelected, sacola, addSacola, abrirGaveta } = useCarrinho();
   const selected = isSelected(p.ctaHref);
+  const naSacola = sacola.some((l) => p.variacoes.some((v) => v.id === l.variacaoId));
+
+  // Uma opção só: vai direto para a sacola. Várias: abre a peça para escolher.
+  function porNaSacola() {
+    if (naSacola) return abrirGaveta();
+    const [v] = p.variacoes;
+    if (p.variacoes.length > 1) return onComprar(p);
+    addSacola({ variacaoId: v.id, produtoSlug: p.slug, nome: p.name, rotulo: v.rotulo, precoCentavos: v.precoCentavos, quantidade: 1, foto: images[0], max: v.estoque });
+  }
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -380,18 +391,29 @@ function PecaCard({
                 {foto}
               </button>
             ) : (
-              <a key={src} href={p.ctaHref} target="_blank" rel="noopener noreferrer" className={styles.itemSlide} aria-label={`Cotar ${p.name} no WhatsApp`}>
+              <a key={src} href={p.ctaHref} target="_blank" rel="noopener noreferrer" className={styles.itemSlide} aria-label={`Perguntar sobre ${p.name} no WhatsApp`}>
                 {foto}
               </a>
             );
           })}
         </div>
 
-        <div className={styles.itemOverlay}>
-          <span className={styles.itemOverlayText}>{p.aVenda ? (p.esgotado ? "Esgotado" : "Ver e comprar →") : "Cotar no WhatsApp →"}</span>
-        </div>
+        {p.aVenda ? (
+          <div className={styles.itemOverlay}>
+            <span className={styles.itemOverlayText}>{p.esgotado ? "Esgotado" : "Ver e comprar →"}</span>
+          </div>
+        ) : (
+          <span className={styles.zap}><IconeWhats tamanho={17} /></span>
+        )}
 
-        {/* Selecionar para o carrinho de cotação (só peças sem preço) */}
+        {p.aVenda && !p.esgotado && (
+          <button type="button" className={`${styles.selectBtn} ${styles.sacolaBtn} ${naSacola ? styles.selectBtnActive : ""}`}
+            onClick={porNaSacola} aria-label={naSacola ? `Ver na sacola: ${p.name}` : `Pôr ${p.name} na sacola`}>
+            <Icone nome={naSacola ? "check" : "pedidos"} tamanho={18} />
+          </button>
+        )}
+
+        {/* Selecionar várias peças sem preço para mandar numa mensagem só */}
         {!p.aVenda && <button
           className={`${styles.selectBtn} ${selected ? styles.selectBtnActive : ""}`}
           onClick={() =>

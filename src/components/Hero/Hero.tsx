@@ -5,6 +5,9 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import Icone from "@/components/Icone/Icone";
+import IconeWhats from "@/components/IconeWhats/IconeWhats";
+import { useCarrinho } from "@/context/CarrinhoContext";
 import styles from "./Hero.module.css";
 
 if (typeof window !== "undefined") {
@@ -20,6 +23,7 @@ type HeroProps = {
   goldLineIndex?: number;
   subHeadline?: string;
   navLinks?: NavLink[];
+  whatsappHref: string;
 };
 
 export default function Hero({
@@ -31,9 +35,10 @@ export default function Hero({
     { label: "Coleção",  href: "#colecao"   },
     { label: "Conceito", href: "#conceito"  },
     { label: "Garantia", href: "#garantia"  },
-    { label: "Cotar",    href: "#consultor" },
   ],
+  whatsappHref,
 }: HeroProps) {
+  const { sacolaQtd, abrirGaveta } = useCarrinho();
   const root        = useRef<HTMLElement>(null);
   const hudRef      = useRef<HTMLElement>(null);
   const drawerRef   = useRef<HTMLDivElement>(null);
@@ -255,14 +260,23 @@ export default function Hero({
           ))}
         </nav>
 
-        <button
-          ref={burgerRef}
-          className={styles.burger}
-          aria-label="Menu"
-          onClick={() => setDrawerOpen((v) => !v)}
-        >
-          <span /><span /><span />
-        </button>
+        <div className={styles.acoes}>
+          <button type="button" className={styles.acao} onClick={abrirGaveta} aria-label={sacolaQtd ? `Sacola, ${sacolaQtd} ${sacolaQtd === 1 ? "peça" : "peças"}` : "Sacola vazia"}>
+            <Icone nome="pedidos" tamanho={23} />
+            {sacolaQtd > 0 && <span className={styles.qtdSacola}>{sacolaQtd}</span>}
+          </button>
+          <a className={styles.acao} href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp">
+            <IconeWhats tamanho={21} />
+          </a>
+          <button
+            ref={burgerRef}
+            className={styles.burger}
+            aria-label="Menu"
+            onClick={() => setDrawerOpen((v) => !v)}
+          >
+            <span /><span /><span />
+          </button>
+        </div>
       </header>
 
       <video

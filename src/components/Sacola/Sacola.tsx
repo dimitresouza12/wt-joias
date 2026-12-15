@@ -54,7 +54,11 @@ export default function Sacola() {
     gsap.to(fundo.current, { opacity: 0, duration: 0.6, ease: "power3.out", onComplete: fecharGaveta });
   }, [fecharGaveta]);
 
-  const abrir = useCallback(() => { abrirGaveta(); void verificar(); }, [abrirGaveta, verificar]);
+  useEffect(() => {
+    if (!gavetaAberta) return;
+    const t = window.setTimeout(verificar, 0); // fora do efeito em si, para não encadear renderizações
+    return () => window.clearTimeout(t);
+  }, [gavetaAberta, verificar]);
 
   useEffect(() => {
     if (!gavetaAberta) return;
@@ -72,7 +76,7 @@ export default function Sacola() {
     <>
       {visivel && (
         <div ref={barra} className={`${styles.barra} ${empilhada ? styles.empilhada : ""}`}>
-          <button type="button" className={styles.resumo} onClick={abrir} aria-label="Abrir sacola">
+          <button type="button" className={styles.resumo} onClick={abrirGaveta} aria-label="Abrir sacola">
             <span className={styles.contador}>{sacolaQtd}</span>
             <span className={styles.texto}>
               <span className={styles.titulo}>Sua sacola</span>
@@ -119,13 +123,17 @@ export default function Sacola() {
             </ul>
 
             <footer className={styles.rodape}>
-              <p className={styles.subtotal}><span>Subtotal</span><b>{brl(sacolaTotalCentavos)}</b></p>
-              <p className={styles.nota}>O frete é calculado na próxima etapa.</p>
+              {sacola.length > 0 && (
+                <>
+                  <p className={styles.subtotal}><span>Subtotal</span><b>{brl(sacolaTotalCentavos)}</b></p>
+                  <p className={styles.nota}>O frete é calculado na próxima etapa.</p>
+                </>
+              )}
               {algumaIndisponivel && <p className={styles.alerta}>Remova as peças indisponíveis para continuar.</p>}
               {sacola.length > 0 && (algumaIndisponivel || verificando
                 ? <button type="button" className={styles.ir} disabled>{verificando ? "Conferindo estoque…" : "Finalizar compra"}</button>
                 : <Link href="/checkout" className={styles.ir} onClick={fecharGaveta}>Finalizar compra</Link>)}
-              <button type="button" className={styles.continuar} onClick={fechar}>Continuar comprando</button>
+              <button type="button" className={styles.continuar} onClick={fechar}>{sacola.length ? "Continuar comprando" : "Ver as peças"}</button>
             </footer>
           </aside>
         </div>
