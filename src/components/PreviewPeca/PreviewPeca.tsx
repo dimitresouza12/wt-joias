@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Preco from "@/components/Preco/Preco";
 import IconeWhats from "@/components/IconeWhats/IconeWhats";
 import Icone from "@/components/Icone/Icone";
 import { brl, parseReais } from "@/lib/util";
@@ -33,8 +34,8 @@ function resolver(d: PreviewDados) {
   const aVenda = vs.length > 0;
   return {
     vs, aVenda,
+    barata: aVenda ? vs.reduce((a, b) => (b.efetivo < a.efetivo ? b : a)) : null,
     esgotado: aVenda && vs.every((v) => v.estoque <= 0),
-    aPartirDe: aVenda ? Math.min(...vs.map((v) => v.efetivo)) : null,
   };
 }
 
@@ -69,15 +70,16 @@ export default function PreviewPeca({ dados }: { dados: PreviewDados }) {
               <article className={styles.card}>
                 <div className={styles.foto}>
                   {imagem}
-                  <span className={styles.overlay}>{!r.aVenda ? <IconeWhats tamanho={14} /> : r.esgotado ? "Esgotado" : "Ver e comprar →"}</span>
+                  {r.esgotado && <span className={styles.overlay}>Esgotado</span>}
                 </div>
                 <h4 className={styles.nome}>{dados.nome || "Nome do produto"}</h4>
                 {dados.detalhe && <p className={styles.detalhe}>{dados.detalhe}</p>}
-                {r.aVenda ? (
-                  <p className={`${styles.preco} ${r.esgotado ? styles.esgotado : ""}`}>
-                    {r.esgotado ? "Esgotado" : <>{r.vs.length > 1 && <small>a partir de </small>}{brl(r.aPartirDe!)}</>}
-                  </p>
-                ) : <p className={styles.consulta}>Sob consulta · sem preço cadastrado</p>}
+                {r.barata
+                  ? <Preco centavos={r.barata.efetivo} original={r.barata.original} aPartirDe={r.vs.length > 1} />
+                  : <p className={styles.consulta}>Sob consulta · sem preço cadastrado</p>}
+                <span className={`${styles.botaoCard} ${r.aVenda && !r.esgotado ? "" : styles.botaoCardOff}`}>
+                  {r.aVenda ? (r.esgotado ? "Esgotado" : "Adicionar ao carrinho") : <IconeWhats tamanho={16} />}
+                </span>
               </article>
             </>
           ) : (
@@ -104,7 +106,7 @@ export default function PreviewPeca({ dados }: { dados: PreviewDados }) {
                 )}
                 {r.aVenda && (
                   <>
-                    <span className={styles.comprar}>{r.esgotado || (sel && sel.estoque <= 0) ? "Esgotado" : `Adicionar à sacola · ${brl(sel?.efetivo ?? 0)}`}</span>
+                    <span className={styles.comprar}>{r.esgotado || (sel && sel.estoque <= 0) ? "Esgotado" : `Adicionar ao carrinho · ${brl(sel?.efetivo ?? 0)}`}</span>
                     {sel && sel.estoque > 0 && sel.estoque <= 3 && <p className={styles.aviso}>Últimas {sel.estoque} {sel.estoque === 1 ? "unidade" : "unidades"}.</p>}
                   </>
                 )}

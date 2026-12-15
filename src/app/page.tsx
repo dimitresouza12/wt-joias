@@ -13,7 +13,7 @@ import AnuncioBanner     from "@/components/AnuncioBanner/AnuncioBanner";
 import VideoGaleria      from "@/components/VideoGaleria/VideoGaleria";
 import Footer            from "@/components/Footer/Footer";
 import { getVitrine, vitrineDeReserva, type CategoriaVitrine } from "@/lib/catalogo";
-import { CONFIG_PADRAO, getConfig, publica } from "@/lib/config";
+import { CONFIG_PADRAO, getConfig, publica, semJurosDe } from "@/lib/config";
 import {
   MSG_ACESSORIOS, MSG_CATALOGO, MSG_CONSULTOR, MSG_CORDAO, MSG_OFERTA, MSG_PINGENTE,
 } from "@/data/catalogo-inicial";
@@ -68,7 +68,7 @@ export default async function Page() {
       />
 
       {/* 02 — Catálogo completo com fotos — logo após o Hero para reduzir rolagem até as peças */}
-      <Galeria categorias={categorias} />
+      <Galeria categorias={categorias} semJuros={semJurosDe(cfg)} />
 
       {/* 02.1 — CTA "ver catálogo completo" — só depois do cliente navegar pelo catálogo do site */}
       <CatalogoCTA ctaHref={WA_BASE + MSG_CATALOGO} />
@@ -158,7 +158,7 @@ export default async function Page() {
       <CarrinhoBar phone={WA_PHONE} />
 
       {/* Sacola de compra (peças com preço) */}
-      <Sacola />
+      <Sacola semJuros={semJurosDe(cfg)} freteGratisAcima={cfg.frete_gratis_acima_centavos} />
 
       {/* Rodapé */}
       <Footer vendedor={publica(cfg)} />

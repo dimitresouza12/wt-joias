@@ -8,9 +8,9 @@ import Image from "next/image";
 import { useCarrinho } from "@/context/CarrinhoContext";
 import Icone from "@/components/Icone/Icone";
 import IconeWhats from "@/components/IconeWhats/IconeWhats";
+import Preco from "@/components/Preco/Preco";
 import SeletorVariacao from "@/components/SeletorVariacao/SeletorVariacao";
 import type { CategoriaVitrine, PecaVitrine } from "@/lib/catalogo";
-import { brl } from "@/lib/util";
 import styles from "./Galeria.module.css";
 
 if (typeof window !== "undefined") {
@@ -25,6 +25,7 @@ type Props = {
   sectionEyebrow?: string;
   sectionBody?: string;
   categorias: Categoria[];
+  semJuros?: number;
 };
 
 /* ── Lightbox ──────────────────────────────────────────────────────── */
@@ -118,6 +119,7 @@ export default function Galeria({
   sectionEyebrow = "Peças disponíveis",
   sectionBody = "Modelos fotografados no nosso showroom. Toque na peça para ver o preço, escolher o comprimento e comprar com Pix ou cartão. Prefere conversar? O WhatsApp está sempre à mão.",
   categorias,
+  semJuros = 1,
 }: Props) {
   const root = useRef<HTMLElement>(null);
   const [activeGroup, setActiveGroup] = useState<string>("todos");
@@ -171,7 +173,7 @@ export default function Galeria({
 
   return (
     <>
-      {selecionada && <SeletorVariacao peca={selecionada} onClose={() => setSelecionada(null)} />}
+      {selecionada && <SeletorVariacao peca={selecionada} semJuros={semJuros} onClose={() => setSelecionada(null)} />}
 
       {lightbox && (
         <Lightbox
@@ -211,6 +213,7 @@ export default function Galeria({
               initialCount={cat.initialCount ?? 8}
               onExpand={openLightbox}
               onComprar={setSelecionada}
+              semJuros={semJuros}
             />
           ))}
         </div>
@@ -225,7 +228,9 @@ function CategoryBlock({
   initialCount,
   onExpand,
   onComprar,
+  semJuros,
 }: {
+  semJuros: number;
   cat: Categoria;
   initialCount: number;
   onExpand: (images: string[], alt: string, index: number) => void;
@@ -295,14 +300,14 @@ function CategoryBlock({
 
       <div className={`${styles.grid} ${styles.initialGrid}`}>
         {initialPecas.map((p, i) => (
-          <PecaCard key={`${cat.id}-init-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} />
+          <PecaCard key={`${cat.id}-init-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} semJuros={semJuros} />
         ))}
       </div>
 
       {expanded && extraPecas.length > 0 && (
         <div ref={extraRef} className={`${styles.grid} ${styles.extraGrid}`}>
           {extraPecas.map((p, i) => (
-            <PecaCard key={`${cat.id}-extra-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} />
+            <PecaCard key={`${cat.id}-extra-${i}`} p={p} group={cat.group} onExpand={onExpand} onComprar={onComprar} semJuros={semJuros} />
           ))}
         </div>
       )}
@@ -330,7 +335,9 @@ function PecaCard({
   group,
   onExpand,
   onComprar,
+  semJuros,
 }: {
+  semJuros: number;
   p: Peca;
   group?: string;
   onExpand: (images: string[], alt: string, index: number) => void;
@@ -339,16 +346,16 @@ function PecaCard({
   const images = p.images && p.images.length > 0 ? p.images : [p.src];
   const multi  = images.length > 1;
 
-  const { toggle, isSelected, sacola, addSacola, abrirGaveta } = useCarrinho();
+  const { toggle, isSelected, addSacola, abrirGaveta } = useCarrinho();
   const selected = isSelected(p.ctaHref);
-  const naSacola = sacola.some((l) => p.variacoes.some((v) => v.id === l.variacaoId));
+  const barata = p.aVenda ? p.variacoes.reduce((a, b) => (b.precoCentavos < a.precoCentavos ? b : a)) : null;
 
-  // Uma opção só: vai direto para a sacola. Várias: abre a peça para escolher.
-  function porNaSacola() {
-    if (naSacola) return abrirGaveta();
-    const [v] = p.variacoes;
+  // Uma opção só: vai direto para o carrinho. Várias: abre a peça para escolher.
+  function porNoCarrinho() {
     if (p.variacoes.length > 1) return onComprar(p);
-    addSacola({ variacaoId: v.id, produtoSlug: p.slug, nome: p.name, rotulo: v.rotulo, precoCentavos: v.precoCentavos, quantidade: 1, foto: images[0], max: v.estoque });
+    const [v] = p.variacoes;
+    addSacola({ variacaoId: v.id, produtoSlug: p.slug, nome: p.name, rotulo: v.rotulo, precoCentavos: v.precoCentavos, precoCheioCentavos: v.precoOriginalCentavos, quantidade: 1, foto: images[0], max: v.estoque });
+    abrirGaveta();
   }
 
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -398,20 +405,7 @@ function PecaCard({
           })}
         </div>
 
-        {p.aVenda ? (
-          <div className={styles.itemOverlay}>
-            <span className={styles.itemOverlayText}>{p.esgotado ? "Esgotado" : "Ver e comprar →"}</span>
-          </div>
-        ) : (
-          <span className={styles.zap}><IconeWhats tamanho={17} /></span>
-        )}
-
-        {p.aVenda && !p.esgotado && (
-          <button type="button" className={`${styles.selectBtn} ${styles.sacolaBtn} ${naSacola ? styles.selectBtnActive : ""}`}
-            onClick={porNaSacola} aria-label={naSacola ? `Ver na sacola: ${p.name}` : `Pôr ${p.name} na sacola`}>
-            <Icone nome={naSacola ? "check" : "pedidos"} tamanho={18} />
-          </button>
-        )}
+        {p.esgotado && <span className={styles.selo}>Esgotado</span>}
 
         {/* Selecionar várias peças sem preço para mandar numa mensagem só */}
         {!p.aVenda && <button
@@ -486,11 +480,21 @@ function PecaCard({
 
       <div className={styles.itemMeta}>
         <span className={styles.itemName}>{p.name}</span>
-        {p.detail && <span className={styles.itemDetail}>{p.detail}</span>}
-        {p.aVenda && (
-          <span className={`${styles.itemPreco} ${p.esgotado ? styles.itemEsgotado : ""}`}>
-            {p.esgotado ? "Esgotado" : <>{p.variacoes.length > 1 && <small>a partir de </small>}{brl(p.aPartirDeCentavos!)}</>}
-          </span>
+        {/* sempre renderizado: o subgrid alinha as linhas dos cards */}
+        <span className={styles.itemDetail}>{p.detail}</span>
+        <div className={styles.itemPreco}>
+          {barata
+            ? <Preco centavos={barata.precoCentavos} original={barata.precoOriginalCentavos} aPartirDe={p.variacoes.length > 1} semJuros={semJuros} />
+            : <span className={styles.consulta}>Preço sob consulta</span>}
+        </div>
+        {p.aVenda ? (
+          <button type="button" className={styles.comprar} onClick={porNoCarrinho} disabled={p.esgotado} aria-label={`Adicionar ao carrinho: ${p.name}`}>
+            {p.esgotado ? "Esgotado" : <><Icone nome="pedidos" tamanho={17} /><span>Adicionar<span className={styles.longo}> ao carrinho</span></span></>}
+          </button>
+        ) : (
+          <a className={styles.consultar} href={p.ctaHref} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${p.name} pelo WhatsApp`}>
+            <IconeWhats tamanho={20} />
+          </a>
         )}
       </div>
     </div>

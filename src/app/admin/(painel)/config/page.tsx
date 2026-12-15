@@ -30,6 +30,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <label className={css.check}><input type="checkbox" name="cartao_ativo" defaultChecked={c.cartao_ativo} /> Aceitar cartão de crédito no site</label>
           <div className={css.grade2}>
             <Campo rotulo="Parcelas, no máximo"><input name="parcelas_max" type="number" min={1} max={12} defaultValue={c.parcelas_max} className={css.input} /></Campo>
+            <Campo rotulo="Parcelas sem juros" dica="A loja anuncia “6x sem juros”, por exemplo. Use o mesmo número configurado no Mercado Pago; 1 não anuncia nada."><input name="parcelas_sem_juros" type="number" min={1} max={12} defaultValue={c.parcelas_sem_juros} className={css.input} /></Campo>
           </div>
           <p className={`${css.nota} ${modo === "off" ? css.notaAlerta : ""}`}>
             {modo === "mp" ? "Mercado Pago conectado." : modo === "sandbox" ? "Modo de teste (sem cobrança real)." : "O Mercado Pago ainda não foi conectado: o cartão fica indisponível na loja até a Otimiza Aí cadastrar as chaves."}

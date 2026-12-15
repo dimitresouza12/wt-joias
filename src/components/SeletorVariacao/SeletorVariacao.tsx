@@ -4,16 +4,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
+import Preco from "@/components/Preco/Preco";
 import { useCarrinho } from "@/context/CarrinhoContext";
 import type { PecaVitrine } from "@/lib/catalogo";
 import { brl } from "@/lib/util";
 import styles from "./SeletorVariacao.module.css";
 
-type Props = { peca: PecaVitrine; onClose: () => void };
+type Props = { peca: PecaVitrine; semJuros?: number; onClose: () => void };
 
-/** Janela da peça: fotos, preço, ficha técnica, escolha de opção e quantidade, "Adicionar à sacola". */
-export default function SeletorVariacao({ peca, onClose }: Props) {
-  const { addSacola } = useCarrinho();
+/** Janela da peça: fotos, preço, ficha técnica, escolha de opção e quantidade, "Adicionar ao carrinho". */
+export default function SeletorVariacao({ peca, semJuros = 1, onClose }: Props) {
+  const { addSacola, abrirGaveta } = useCarrinho();
   const overlay = useRef<HTMLDivElement>(null);
   const painel = useRef<HTMLDivElement>(null);
   const primeiraDisponivel = peca.variacoes.find((v) => v.estoque > 0) ?? peca.variacoes[0];
@@ -46,11 +47,11 @@ export default function SeletorVariacao({ peca, onClose }: Props) {
   function adicionar() {
     if (!v || max < 1) return;
     addSacola({
-      variacaoId: v.id, produtoSlug: peca.slug, nome: peca.name, rotulo: v.rotulo, precoCentavos: v.precoCentavos,
+      variacaoId: v.id, produtoSlug: peca.slug, nome: peca.name, rotulo: v.rotulo, precoCentavos: v.precoCentavos, precoCheioCentavos: v.precoOriginalCentavos,
       quantidade: qtd, foto: peca.images[0], max: v.estoque,
     });
     setAdicionado(true);
-    window.setTimeout(fechar, 700);
+    window.setTimeout(() => { fechar(); abrirGaveta(); }, 500);
   }
 
   const esgotado = !v || v.estoque <= 0;
@@ -82,12 +83,7 @@ export default function SeletorVariacao({ peca, onClose }: Props) {
           <h2 className={styles.nome}>{peca.name}</h2>
           {peca.detail && <p className={styles.detalhe}>{peca.detail}</p>}
 
-          {v && (
-            <p className={styles.preco}>
-              {v.precoOriginalCentavos && <s className={styles.precoAntigo}>{brl(v.precoOriginalCentavos)}</s>}
-              <span>{brl(v.precoCentavos)}</span>
-            </p>
-          )}
+          {v && <Preco centavos={v.precoCentavos} original={v.precoOriginalCentavos} semJuros={semJuros} grande />}
 
           {peca.descricao && <p className={styles.descricao}>{peca.descricao}</p>}
 
@@ -120,7 +116,7 @@ export default function SeletorVariacao({ peca, onClose }: Props) {
               </div>
             )}
             <button type="button" className={styles.adicionar} onClick={adicionar} disabled={esgotado || adicionado}>
-              {esgotado ? "Esgotado" : adicionado ? "Adicionado ✓" : `Adicionar à sacola · ${v ? brl(v.precoCentavos * qtd) : ""}`}
+              {esgotado ? "Esgotado" : adicionado ? "Adicionado ✓" : `Adicionar ao carrinho · ${v ? brl(v.precoCentavos * qtd) : ""}`}
             </button>
           </div>
           {poucas && <p className={styles.aviso}>Últimas {v!.estoque} {v!.estoque === 1 ? "unidade" : "unidades"}.</p>}

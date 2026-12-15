@@ -74,8 +74,6 @@
 
 .detalhe { margin: -0.4rem 0 0; font-size: 0.85rem; color: var(--muted); }
 
-.preco { margin: 0; display: flex; align-items: baseline; gap: 0.7rem; font-family: var(--font-body); font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums;}
-.precoAntigo { font-family: var(--font-body); font-size: 0.95rem; font-weight: 500; color: var(--muted); }
 
 .descricao { margin: 0; font-size: 0.92rem; line-height: 1.6; color: rgba(var(--ink-rgb), 0.82); }
 

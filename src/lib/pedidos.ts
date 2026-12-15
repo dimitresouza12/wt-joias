@@ -55,14 +55,14 @@ export type ItemCalculado = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function validarLinhas(linhas: unknown): LinhaCarrinho[] {
-  if (!Array.isArray(linhas) || !linhas.length) throw new ErroPedido("Sua sacola está vazia.");
+  if (!Array.isArray(linhas) || !linhas.length) throw new ErroPedido("Seu carrinho está vazio.");
   if (linhas.length > 30) throw new ErroPedido("Muitos itens de uma vez. Finalize este pedido e faça outro.");
   const vistos = new Set<string>();
   return linhas.map((l) => {
     const id = String((l as LinhaCarrinho)?.variacaoId ?? "");
     const quantidade = Number((l as LinhaCarrinho)?.quantidade);
-    if (!UUID.test(id) || !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 20) throw new ErroPedido("Item inválido na sacola.");
-    if (vistos.has(id)) throw new ErroPedido("Item repetido na sacola.");
+    if (!UUID.test(id) || !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 20) throw new ErroPedido("Item inválido no carrinho.");
+    if (vistos.has(id)) throw new ErroPedido("Item repetido no carrinho.");
     vistos.add(id);
     return { variacaoId: id, quantidade };
   });
@@ -85,7 +85,7 @@ async function carregarItens(linhas: LinhaCarrinho[], c?: PoolClient): Promise<I
   const porId = new Map(rows.map((r) => [r.id, r]));
   return linhas.map((l) => {
     const v = porId.get(l.variacaoId);
-    if (!v || !v.ativo || !v.produto_ativo || !v.categoria_visivel || !v.preco_centavos) throw new ErroPedido("Uma das peças não está mais disponível. Atualize a sacola.", 409);
+    if (!v || !v.ativo || !v.produto_ativo || !v.categoria_visivel || !v.preco_centavos) throw new ErroPedido("Uma das peças não está mais disponível. Atualize o carrinho.", 409);
     if (v.estoque < l.quantidade) throw new ErroPedido(v.estoque <= 0 ? `“${v.produto_nome}” esgotou.` : `Só temos ${v.estoque} de “${v.produto_nome}” (${v.rotulo}).`, 409);
     const promo = v.preco_promo_centavos && v.preco_promo_centavos < v.preco_centavos ? v.preco_promo_centavos : null;
     return { variacaoId: v.id, produtoNome: v.produto_nome, rotulo: v.rotulo, fotoUrl: v.foto, precoCentavos: promo ?? v.preco_centavos, quantidade: l.quantidade, pesoG: v.peso_g ?? 0 };
@@ -93,7 +93,7 @@ async function carregarItens(linhas: LinhaCarrinho[], c?: PoolClient): Promise<I
 }
 
 export type LinhaVerificada = {
-  variacaoId: string; disponivel: boolean; motivo?: string; produtoNome: string; rotulo: string; fotoUrl: string | null; precoCentavos: number; estoque: number;
+  variacaoId: string; disponivel: boolean; motivo?: string; produtoNome: string; rotulo: string; fotoUrl: string | null; precoCentavos: number; precoCheioCentavos?: number; estoque: number;
 };
 
 /** Como carregarItens, mas sem lançar erro: devolve o estado de cada linha (para a sacola avisar o que mudou). */
@@ -111,7 +111,7 @@ export async function verificarLinhas(linhas: LinhaCarrinho[]): Promise<LinhaVer
       return { variacaoId: l.variacaoId, disponivel: false, motivo: "Esta peça não está mais à venda.", produtoNome: v?.produto_nome ?? "Peça", rotulo: v?.rotulo ?? "", fotoUrl: v?.foto ?? null, precoCentavos: 0, estoque: 0 };
     }
     const promo = v.preco_promo_centavos && v.preco_promo_centavos < v.preco_centavos ? v.preco_promo_centavos : null;
-    const base = { variacaoId: v.id, produtoNome: v.produto_nome, rotulo: v.rotulo, fotoUrl: v.foto, precoCentavos: promo ?? v.preco_centavos, estoque: v.estoque };
+    const base = { variacaoId: v.id, produtoNome: v.produto_nome, rotulo: v.rotulo, fotoUrl: v.foto, precoCentavos: promo ?? v.preco_centavos, precoCheioCentavos: promo ? v.preco_centavos : undefined, estoque: v.estoque };
     if (v.estoque < 1) return { ...base, disponivel: false, motivo: "Esgotou." };
     if (v.estoque < l.quantidade) return { ...base, disponivel: true, motivo: `Só temos ${v.estoque} em estoque.` };
     return { ...base, disponivel: true };

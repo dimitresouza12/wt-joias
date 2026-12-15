@@ -37,6 +37,14 @@ export function whatsappValido(valor: string): string | null {
   return d.length === 10 || d.length === 11 ? d : null;
 }
 
+export const descontoPct = (cheioCentavos: number, finalCentavos: number) => Math.round((1 - finalCentavos / cheioCentavos) * 100);
+
+/** Parcelamento sem juros que a loja pode anunciar (nenhuma parcela abaixo de R$ 5). null = não anunciar. */
+export function parcelaSemJuros(centavos: number, vezes = 1) {
+  const n = Math.min(vezes, Math.floor(centavos / 500));
+  return n >= 2 ? { n, centavos: Math.round(centavos / n) } : null;
+}
+
 export const cepValido = (s: string) => soDigitos(s).length === 8;
 
 export const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");

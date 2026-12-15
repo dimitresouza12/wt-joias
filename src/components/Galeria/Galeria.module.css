@@ -168,7 +168,7 @@
 
 .item {
   display: grid;
-  grid-row: span 4;
+  grid-row: span 5;
   grid-template-rows: subgrid;
   row-gap: 0;
   margin-bottom: clamp(1.6rem, 2.8vw, 2.4rem);
@@ -247,23 +247,19 @@
   .selectBtn { opacity: 1; }
 }
 
-/* Sacola (peças à venda): sempre visível */
-.sacolaBtn { width: 40px; height: 40px; opacity: 1; color: #fff; }
-
-/* Símbolo do WhatsApp nas peças sem preço: só indica, o toque na foto é que abre a conversa */
-.zap {
+.selo {
   position: absolute;
-  right: 0.45rem;
+  left: 0.45rem;
   bottom: 0.45rem;
   z-index: 3;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(5, 5, 5, 0.66);
-  border: 1px solid rgba(201, 162, 76, 0.45);
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(5, 5, 5, 0.82);
   color: #e6c879;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -345,19 +341,6 @@
   transform: scale(1.04);
 }
 
-.itemOverlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 0 1.25rem;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, transparent 50%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
 
 /* ── Setas do carrossel (desktop, aparecem no hover) ── */
 .carouselNav {
@@ -427,22 +410,6 @@
   transform: scale(1.3);
 }
 
-.item:hover .itemOverlay {
-  opacity: 1;
-}
-
-.itemOverlayText {
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #e6c879;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--gold-fill);
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
 
 .itemMeta {
   display: contents; /* nome e detalhe viram linhas do subgrid do .item */
@@ -474,24 +441,33 @@
   color: var(--muted);
 }
 
-.itemPreco {
-  margin-top: 0.3rem;
-  padding: 0 0.15rem;
-  font-family: var(--font-body);
-  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
-  font-weight: 700;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-}
+.itemPreco { margin-top: 0.45rem; padding: 0 0.15rem; }
+.consulta { font-size: 0.82rem; color: var(--muted); }
 
-.itemPreco small {
+.comprar, .consultar {
+  align-self: end;
+  margin-top: 0.7rem;
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--gold-fill);
   font-family: var(--font-body);
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
 }
-
-.itemEsgotado { color: var(--muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.comprar { background: var(--gold-fill); color: var(--on-gold); }
+.comprar:hover:not(:disabled) { background: #d3af5f; box-shadow: 0 8px 22px rgba(201, 162, 76, 0.4); }
+.comprar:disabled { background: transparent; border-color: var(--border); color: var(--muted); cursor: not-allowed; }
+.consultar { color: var(--gold); }
+.consultar:hover { background: rgba(201, 162, 76, 0.18); }
 
 /* ── Grid extra (aparece após expandir) ── */
 .extraGrid {
@@ -558,18 +534,7 @@
   .item {
     margin-bottom: 1.4rem;
   }
-  .itemOverlay {
-    opacity: 1;
-    align-items: flex-end;
-    padding-bottom: 0.65rem;
-    background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, transparent 45%);
-  }
-  .itemOverlayText {
-    font-size: 0.54rem;
-    padding: 0.35rem 0.5rem;
-    letter-spacing: 0.1em;
-    white-space: nowrap;
-  }
+  .longo { display: none; }
 }
 
 /* Expand sempre visível no touch; setas escondidas (swipe é o gesto natural) */

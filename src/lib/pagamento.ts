@@ -1,5 +1,5 @@
 import { q } from "./db";
-import { getConfig } from "./config";
+import { getConfig, semJurosDe } from "./config";
 import { gerarBRCode, normalizarChave, qrDataUrl } from "./pix";
 import { modoCartao } from "./mp";
 import { ErroPedido } from "./pedidos";
@@ -26,6 +26,6 @@ export async function configPagamentoPublica() {
   const modo = modoCartao();
   return {
     pix: !!cfg.pix_chave,
-    cartao: cfg.cartao_ativo && modo !== "off" ? { modo, publicKey: modo === "mp" ? process.env.MP_PUBLIC_KEY! : null, parcelasMax: cfg.parcelas_max } : null,
+    cartao: cfg.cartao_ativo && modo !== "off" ? { modo, publicKey: modo === "mp" ? process.env.MP_PUBLIC_KEY! : null, parcelasMax: cfg.parcelas_max, semJuros: semJurosDe(cfg) } : null,
   };
 }

@@ -336,6 +336,7 @@ export async function salvarConfigAction(f: FormData) {
     prazo_pedido_horas: num("prazo_pedido_horas", 1, 168, 24),
     cartao_ativo: f.get("cartao_ativo") === "on",
     parcelas_max: num("parcelas_max", 1, 12, 12),
+    parcelas_sem_juros: num("parcelas_sem_juros", 1, 12, 1),
     oferta_ativa: f.get("oferta_ativa") === "on",
     vendedor_nome: texto(f, "vendedor_nome").slice(0, 120),
     vendedor_documento: texto(f, "vendedor_documento").slice(0, 30),

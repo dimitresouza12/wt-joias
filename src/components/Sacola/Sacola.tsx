@@ -6,19 +6,22 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
+import Icone from "@/components/Icone/Icone";
 import { useCarrinho } from "@/context/CarrinhoContext";
-import { brl } from "@/lib/util";
+import { brl, parcelaSemJuros } from "@/lib/util";
 import styles from "./Sacola.module.css";
 
-type Verificada = { variacaoId: string; disponivel: boolean; motivo?: string; precoCentavos: number; estoque: number };
+type Verificada = { variacaoId: string; disponivel: boolean; motivo?: string; precoCentavos: number; precoCheioCentavos?: number; estoque: number };
+type Props = { semJuros?: number; freteGratisAcima?: number | null };
 
-/** Barra da sacola no pé da página e a gaveta com as peças, quantidades e o caminho para finalizar. */
-export default function Sacola() {
+/** Barra do carrinho no pé da página e a gaveta com as peças, quantidades, totais e o caminho para finalizar. */
+export default function Sacola({ semJuros = 1, freteGratisAcima = null }: Props) {
   const pathname = usePathname();
   const { items: cotacao, sacola, sacolaPronta, sacolaQtd, sacolaTotalCentavos, alterarQtd, removerSacola, atualizarSacola, gavetaAberta, abrirGaveta, fecharGaveta } = useCarrinho();
   const barra = useRef<HTMLDivElement>(null);
   const gaveta = useRef<HTMLDivElement>(null);
   const fundo = useRef<HTMLDivElement>(null);
+  const progresso = useRef<HTMLSpanElement>(null);
   const [estado, setEstado] = useState<Record<string, Verificada>>({});
   const [verificando, setVerificando] = useState(false);
 
@@ -41,7 +44,7 @@ export default function Sacola() {
       if (!r.ok) return;
       const j = (await r.json()) as { linhas: Verificada[] };
       setEstado(Object.fromEntries(j.linhas.map((l) => [l.variacaoId, l])));
-      atualizarSacola(j.linhas.filter((l) => l.disponivel).map((l) => ({ variacaoId: l.variacaoId, precoCentavos: l.precoCentavos, max: l.estoque })));
+      atualizarSacola(j.linhas.filter((l) => l.disponivel).map((l) => ({ variacaoId: l.variacaoId, precoCentavos: l.precoCentavos, precoCheioCentavos: l.precoCheioCentavos, max: l.estoque })));
     } finally {
       setVerificando(false);
     }
@@ -71,15 +74,24 @@ export default function Sacola() {
 
   const algumaIndisponivel = sacola.some((l) => estado[l.variacaoId] && !estado[l.variacaoId].disponivel);
   const empilhada = cotacao.length > 0;
+  const cheio = sacola.reduce((s, l) => s + (l.precoCheioCentavos ?? l.precoCentavos) * l.quantidade, 0);
+  const desconto = cheio - sacolaTotalCentavos;
+  const parc = parcelaSemJuros(sacolaTotalCentavos, semJuros);
+  const falta = freteGratisAcima ? Math.max(0, freteGratisAcima - sacolaTotalCentavos) : 0;
+  const avanco = freteGratisAcima ? Math.min(1, sacolaTotalCentavos / freteGratisAcima) : 0;
+
+  useEffect(() => {
+    if (gavetaAberta && progresso.current) gsap.to(progresso.current, { scaleX: avanco, duration: 0.9, ease: "power3.out" });
+  }, [gavetaAberta, avanco]);
 
   return (
     <>
       {visivel && (
         <div ref={barra} className={`${styles.barra} ${empilhada ? styles.empilhada : ""}`}>
-          <button type="button" className={styles.resumo} onClick={abrirGaveta} aria-label="Abrir sacola">
+          <button type="button" className={styles.resumo} onClick={abrirGaveta} aria-label="Abrir carrinho">
             <span className={styles.contador}>{sacolaQtd}</span>
             <span className={styles.texto}>
-              <span className={styles.titulo}>Sua sacola</span>
+              <span className={styles.titulo}>Seu carrinho</span>
               <span className={styles.total}>{brl(sacolaTotalCentavos)}</span>
             </span>
           </button>
@@ -88,35 +100,50 @@ export default function Sacola() {
       )}
 
       {gavetaAberta && (
-        <div ref={fundo} className={styles.fundo} onClick={fechar} role="dialog" aria-modal="true" aria-label="Sua sacola">
+        <div ref={fundo} className={styles.fundo} onClick={fechar} role="dialog" aria-modal="true" aria-label="Carrinho">
           <aside ref={gaveta} className={styles.gaveta} onClick={(e) => e.stopPropagation()}>
             <header className={styles.topo}>
-              <h2 className={styles.h2}>Sua sacola</h2>
-              <button type="button" className={styles.fechar} onClick={fechar} aria-label="Fechar sacola">✕</button>
+              <h2 className={styles.h2}><Icone nome="pedidos" tamanho={22} /> Carrinho ({sacolaQtd})</h2>
+              <button type="button" className={styles.fechar} onClick={fechar} aria-label="Fechar carrinho">✕</button>
             </header>
 
+            {!!freteGratisAcima && sacola.length > 0 && (
+              <div className={styles.frete} role="status">
+                <p className={`${styles.freteTexto} ${falta ? "" : styles.freteOk}`}>
+                  <Icone nome={falta ? "caminhao" : "check"} tamanho={18} />
+                  <span>{falta ? <>Faltam <b>{brl(falta)}</b> para o frete grátis</> : <>Você ganhou <b>frete grátis</b></>}</span>
+                </p>
+                <div className={styles.trilho}><span ref={progresso} className={styles.avanco} /></div>
+              </div>
+            )}
+
             <ul className={styles.lista} data-lenis-prevent>
-              {sacola.length === 0 && <li className={styles.vazia}>Sua sacola está vazia.</li>}
+              {sacola.length === 0 && <li className={styles.vazia}>Seu carrinho está vazio.</li>}
               {sacola.map((l) => {
                 const e = estado[l.variacaoId];
                 const indisponivel = e && !e.disponivel;
                 return (
                   <li key={l.variacaoId} className={`${styles.linha} ${indisponivel ? styles.linhaOff : ""}`}>
-                    <div className={styles.foto}><Image src={l.foto} alt="" fill sizes="72px" style={{ objectFit: "cover" }} /></div>
+                    <div className={styles.foto}><Image src={l.foto} alt="" fill sizes="76px" style={{ objectFit: "cover" }} /></div>
                     <div className={styles.dados}>
                       <span className={styles.nome}>{l.nome}</span>
                       <span className={styles.rotulo}>{l.rotulo}</span>
-                      <span className={styles.preco}>{brl(l.precoCentavos)}</span>
                       {e?.motivo && <span className={styles.alerta}>{e.motivo}</span>}
-                      {!indisponivel && (
-                        <div className={styles.qtd} role="group" aria-label={`Quantidade de ${l.nome}`}>
-                          <button type="button" onClick={() => alterarQtd(l.variacaoId, l.quantidade - 1)} disabled={l.quantidade <= 1} aria-label="Diminuir">−</button>
-                          <output>{l.quantidade}</output>
-                          <button type="button" onClick={() => alterarQtd(l.variacaoId, l.quantidade + 1)} disabled={l.quantidade >= Math.min(l.max, 10)} aria-label="Aumentar">+</button>
-                        </div>
-                      )}
+                      <div className={styles.rodapeLinha}>
+                        {!indisponivel ? (
+                          <div className={styles.qtd} role="group" aria-label={`Quantidade de ${l.nome}`}>
+                            <button type="button" onClick={() => alterarQtd(l.variacaoId, l.quantidade - 1)} disabled={l.quantidade <= 1} aria-label="Diminuir">−</button>
+                            <output>{l.quantidade}</output>
+                            <button type="button" onClick={() => alterarQtd(l.variacaoId, l.quantidade + 1)} disabled={l.quantidade >= Math.min(l.max, 10)} aria-label="Aumentar">+</button>
+                          </div>
+                        ) : <span />}
+                        <span className={styles.precos}>
+                          {!!l.precoCheioCentavos && <s>{brl(l.precoCheioCentavos * l.quantidade)}</s>}
+                          <b>{brl(l.precoCentavos * l.quantidade)}</b>
+                        </span>
+                      </div>
                     </div>
-                    <button type="button" className={styles.remover} onClick={() => removerSacola(l.variacaoId)} aria-label={`Remover ${l.nome}`}>Remover</button>
+                    <button type="button" className={styles.remover} onClick={() => removerSacola(l.variacaoId)} aria-label={`Remover ${l.nome}`}><Icone nome="lixeira" tamanho={18} /></button>
                   </li>
                 );
               })}
@@ -124,16 +151,19 @@ export default function Sacola() {
 
             <footer className={styles.rodape}>
               {sacola.length > 0 && (
-                <>
-                  <p className={styles.subtotal}><span>Subtotal</span><b>{brl(sacolaTotalCentavos)}</b></p>
-                  <p className={styles.nota}>O frete é calculado na próxima etapa.</p>
-                </>
+                <dl className={styles.totais}>
+                  <div><dt>Subtotal</dt><dd>{brl(cheio)}</dd></div>
+                  {desconto > 0 && <div className={styles.desconto}><dt>Descontos</dt><dd>−{brl(desconto)}</dd></div>}
+                  <div className={styles.totalLinha}><dt>Total</dt><dd>{brl(sacolaTotalCentavos)}</dd></div>
+                  {parc && <p className={styles.parcela}>ou {parc.n}x de {brl(parc.centavos)} sem juros</p>}
+                </dl>
               )}
               {algumaIndisponivel && <p className={styles.alerta}>Remova as peças indisponíveis para continuar.</p>}
               {sacola.length > 0 && (algumaIndisponivel || verificando
                 ? <button type="button" className={styles.ir} disabled>{verificando ? "Conferindo estoque…" : "Finalizar compra"}</button>
                 : <Link href="/checkout" className={styles.ir} onClick={fecharGaveta}>Finalizar compra</Link>)}
               <button type="button" className={styles.continuar} onClick={fechar}>{sacola.length ? "Continuar comprando" : "Ver as peças"}</button>
+              <p className={styles.segura}><Icone nome="cadeado" tamanho={14} /> Compra segura no Pix ou no cartão</p>
             </footer>
           </aside>
         </div>

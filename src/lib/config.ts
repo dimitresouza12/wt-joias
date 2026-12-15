@@ -20,6 +20,7 @@ export type Config = {
   prazo_pedido_horas: number;          // Pix sem pagamento expira depois disso
   cartao_ativo: boolean;
   parcelas_max: number;
+  parcelas_sem_juros: number;          // anunciado na loja; 1 = não anunciar. Tem que ser igual ao do Mercado Pago
   oferta_ativa: boolean;
   vendedor_nome: string;
   vendedor_documento: string;
@@ -46,6 +47,7 @@ export const CONFIG_PADRAO: Config = {
   prazo_pedido_horas: 24,
   cartao_ativo: true,
   parcelas_max: 12,
+  parcelas_sem_juros: 1,
   oferta_ativa: true,
   vendedor_nome: "WT Joias",
   vendedor_documento: "",
@@ -75,6 +77,9 @@ export async function salvarConfig(parcial: Partial<Config>) {
     );
   }
 }
+
+/** Quantas parcelas sem juros a loja anuncia (1 quando não há, ou com o cartão desligado). */
+export const semJurosDe = (c: Config) => (c.cartao_ativo ? Math.max(1, Math.min(c.parcelas_sem_juros, c.parcelas_max)) : 1);
 
 /** Dados que podem ir para o navegador (nada de chave Pix, CPF etc.). */
 export type ConfigPublica = Pick<Config, "whatsapp" | "oferta_ativa" | "cartao_ativo" | "parcelas_max" | "retirada_ativa" | "retirada_endereco" | "entrega_local_ativa" | "cidade_local" | "frete_gratis_acima_centavos" | "vendedor_nome" | "vendedor_documento" | "vendedor_endereco">;

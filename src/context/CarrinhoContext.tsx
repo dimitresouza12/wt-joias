@@ -17,6 +17,7 @@ export type SacolaLinha = {
   nome: string;
   rotulo: string;
   precoCentavos: number;
+  precoCheioCentavos?: number | null; // preço "de", quando há promoção
   quantidade: number;
   foto: string;
   max: number; // estoque conhecido quando a peça foi adicionada
@@ -37,7 +38,7 @@ type CarrinhoContextValue = {
   alterarQtd: (variacaoId: string, quantidade: number) => void;
   removerSacola: (variacaoId: string) => void;
   limparSacola: () => void;
-  atualizarSacola: (parcial: { variacaoId: string; precoCentavos: number; max: number }[]) => void;
+  atualizarSacola: (parcial: { variacaoId: string; precoCentavos: number; precoCheioCentavos?: number; max: number }[]) => void;
   gavetaAberta: boolean;
   abrirGaveta: () => void;
   fecharGaveta: () => void;
@@ -109,10 +110,10 @@ export function CarrinhoProvider({ children }: { children: ReactNode }) {
   }, []);
   const removerSacola = useCallback((variacaoId: string) => escreverSacola(lerSacola().filter((l) => l.variacaoId !== variacaoId)), []);
   const limparSacola = useCallback(() => escreverSacola([]), []);
-  const atualizarSacola = useCallback((novos: { variacaoId: string; precoCentavos: number; max: number }[]) => {
+  const atualizarSacola = useCallback((novos: { variacaoId: string; precoCentavos: number; precoCheioCentavos?: number; max: number }[]) => {
     escreverSacola(lerSacola().map((l) => {
       const n = novos.find((x) => x.variacaoId === l.variacaoId);
-      return n ? { ...l, precoCentavos: n.precoCentavos, max: n.max, quantidade: Math.max(1, Math.min(l.quantidade, Math.max(1, n.max))) } : l;
+      return n ? { ...l, precoCentavos: n.precoCentavos, precoCheioCentavos: n.precoCheioCentavos, max: n.max, quantidade: Math.max(1, Math.min(l.quantidade, Math.max(1, n.max))) } : l;
     }));
   }, []);
   const abrirGaveta = useCallback(() => setGaveta(true), []);

@@ -13,7 +13,7 @@ import styles from "./PedidoPagamento.module.css";
 type Resposta = {
   pedido: PedidoPublico;
   pix: { payload: string; qr: string } | null;
-  pagamento: { pix: boolean; cartao: { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number } | null } | null;
+  pagamento: { pix: boolean; cartao: { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number; semJuros: number } | null } | null;
 };
 
 const TITULO: Record<Status, string> = {
@@ -46,6 +46,11 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState("");
+  // Se o cartão não passou no checkout, o motivo vem junto para cá.
+  const [avisoCartao] = useState(() => {
+    try { return sessionStorage.getItem(`wt_cartao_${codigo}`) ?? ""; } catch { return ""; }
+  });
+  useEffect(() => { if (avisoCartao) sessionStorage.removeItem(`wt_cartao_${codigo}`); }, [avisoCartao, codigo]);
 
   // Recarrega quando "rodada" muda (a cada 6 s enquanto pendente, e depois de cada ação do cliente).
   const [rodada, setRodada] = useState(0);
@@ -164,7 +169,8 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
             <p className={styles.ok} role="status">O pagamento está em análise. Você recebe um e-mail assim que for aprovado. Esta página atualiza sozinha.</p>
           ) : r.pagamento?.cartao ? (
             <CartaoForm codigo={codigo} totalCentavos={p.totalCentavos} modo={r.pagamento.cartao.modo} publicKey={r.pagamento.cartao.publicKey}
-              parcelasMax={r.pagamento.cartao.parcelasMax} onAprovado={carregar} onTrocarParaPix={() => trocarMetodo("pix")} />
+              parcelasMax={r.pagamento.cartao.parcelasMax} semJuros={r.pagamento.cartao.semJuros} erroInicial={avisoCartao}
+              onAprovado={carregar} onTrocarParaPix={r.pagamento.pix ? () => trocarMetodo("pix") : undefined} />
           ) : (
             <>
               <p>O cartão não está disponível agora.</p>

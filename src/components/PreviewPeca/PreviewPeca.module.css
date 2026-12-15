@@ -28,9 +28,8 @@
 .overlay { position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); padding: 0.4rem 0.7rem; border: 1px solid #c9a24c; background: rgba(0, 0, 0, 0.55); color: #e6c879; font-size: 0.56rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
 .nome { margin: 0.8rem 0 0.15rem; padding: 0 0.1rem; font-family: var(--font-title); font-size: 0.88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.2; color: var(--ink); }
 .detalhe { margin: 0 0 0.25rem; padding: 0 0.1rem; font-size: 0.74rem; letter-spacing: 0.02em; color: var(--muted); }
-.preco { margin: 0.2rem 0 0; padding: 0 0.1rem; font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums;}
-.preco small { font-family: var(--font-body); font-size: 0.68rem; font-weight: 500; color: var(--muted); }
-.esgotado { color: var(--muted); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.botaoCard { display: flex; align-items: center; justify-content: center; margin-top: 0.6rem; min-height: 38px; border-radius: 6px; border: 1px solid #c9a24c; background: #c9a24c; color: #16130f; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.botaoCardOff { background: transparent; color: var(--gold); }
 .consulta { margin: 0.3rem 0 0; padding: 0 0.1rem; font-size: 0.74rem; font-style: italic; color: var(--muted); }
 
 /* Janela da peça */

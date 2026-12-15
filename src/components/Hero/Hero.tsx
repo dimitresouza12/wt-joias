@@ -261,7 +261,7 @@ export default function Hero({
         </nav>
 
         <div className={styles.acoes}>
-          <button type="button" className={styles.acao} onClick={abrirGaveta} aria-label={sacolaQtd ? `Sacola, ${sacolaQtd} ${sacolaQtd === 1 ? "peça" : "peças"}` : "Sacola vazia"}>
+          <button type="button" className={styles.acao} onClick={abrirGaveta} aria-label={sacolaQtd ? `Carrinho, ${sacolaQtd} ${sacolaQtd === 1 ? "peça" : "peças"}` : "Carrinho vazio"}>
             <Icone nome="pedidos" tamanho={23} />
             {sacolaQtd > 0 && <span className={styles.qtdSacola}>{sacolaQtd}</span>}
           </button>

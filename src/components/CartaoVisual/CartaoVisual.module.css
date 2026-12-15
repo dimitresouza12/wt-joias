@@ -1,0 +1,51 @@
+.cena { width: min(100%, 360px); margin: 0.25rem auto 0.5rem; perspective: 1100px; container-type: inline-size; user-select: none; touch-action: pan-y; }
+.inclina { transform-style: preserve-3d; }
+.cartao { position: relative; width: 100%; aspect-ratio: 1.586; transform-style: preserve-3d; }
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4.5cqw;
+  border: 1px solid rgba(201, 162, 76, 0.55);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(230, 200, 121, 0.34), transparent 55%),
+    linear-gradient(135deg, #2a2216 0%, #0d0b08 48%, #1d180f 100%);
+  box-shadow: 0 5cqw 10cqw -3cqw rgba(22, 19, 15, 0.55);
+  color: #f5ebd5;
+  font-family: var(--font-body);
+}
+/* reflexo diagonal */
+.face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.09) 46%, transparent 60%); pointer-events: none; }
+
+.frente { display: flex; flex-direction: column; justify-content: space-between; padding: 6cqw 6.5cqw 5.5cqw; }
+.topo, .baseVerso { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.loja { font-family: var(--font-title); font-weight: 800; font-size: 5cqw; letter-spacing: 0.12em; color: #e6c879; }
+.bandeira { min-height: 6cqw; font-weight: 800; font-style: italic; font-size: 5.6cqw; letter-spacing: 0.02em; }
+.chip {
+  width: 13cqw;
+  height: 9.5cqw;
+  border-radius: 1.8cqw;
+  background:
+    linear-gradient(90deg, transparent 32%, rgba(60, 42, 8, 0.55) 32% 34%, transparent 34% 66%, rgba(60, 42, 8, 0.55) 66% 68%, transparent 68%),
+    linear-gradient(0deg, transparent 48%, rgba(60, 42, 8, 0.55) 48% 52%, transparent 52%),
+    linear-gradient(135deg, #f3dc9a, #b98f36 55%, #e6c879);
+}
+.numero { display: flex; justify-content: space-between; gap: 2.5cqw; font-size: 6.4cqw; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7); }
+.grupo { display: flex; }
+.digito { display: inline-block; width: 1ch; text-align: center; }
+.falta { opacity: 0.38; }
+.cheio { color: #e6c879; }
+.base { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; font-size: 4.3cqw; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.base small { display: block; margin-bottom: 0.6cqw; font-size: 2.6cqw; letter-spacing: 0.18em; color: rgba(245, 235, 213, 0.6); }
+.titular { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.validade { flex-shrink: 0; text-align: right; }
+
+.verso { transform: rotateY(180deg); display: flex; flex-direction: column; justify-content: space-between; padding: 7cqw 0 5.5cqw; }
+.tarja { height: 14cqw; background: #050403; }
+.assinatura { display: flex; align-items: center; gap: 3cqw; padding: 0 6.5cqw; }
+.assinatura > span { flex: 1; height: 11cqw; border-radius: 1cqw; background: repeating-linear-gradient(-45deg, #f5ebd5 0 2cqw, #e6d8b6 2cqw 4cqw); }
+.assinatura b { min-width: 18cqw; height: 11cqw; display: grid; place-items: center; border-radius: 1cqw; background: #fff; color: #16130f; font-size: 4.8cqw; letter-spacing: 0.18em; }
+.baseVerso { padding: 0 6.5cqw; }
