@@ -102,7 +102,7 @@ export async function getVitrine(whatsapp: string): Promise<CategoriaVitrine[]> 
         aPartirDeCentavos: aVenda ? Math.min(...variacoes.map((v) => v.precoCentavos)) : null,
       };
     }),
-  }));
+  })).filter((c) => c.pecas.length > 0); // categoria sem peça não aparece na loja
 }
 
 /** Se o banco estiver fora do ar, o site continua mostrando o catálogo de partida (sem preço, só WhatsApp). */

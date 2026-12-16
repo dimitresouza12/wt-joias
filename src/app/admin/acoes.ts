@@ -131,6 +131,13 @@ export async function excluirCategoriaAction(f: FormData) {
   voltar("/admin/categorias", "ok", "Categoria excluída.");
 }
 
+/** Apaga do disco só as fotos enviadas que nenhuma peça usa mais (a cópia de um produto aproveita os mesmos arquivos). */
+async function apagarSemUso(urls: string[]) {
+  if (!urls.length) return;
+  const emUso = new Set((await q<{ url: string }>("select url from produto_fotos where url = any($1)", [urls])).map((r) => r.url));
+  for (const url of new Set(urls)) if (!emUso.has(url)) await apagarFotoProduto(url);
+}
+
 /* ── Produtos ───────────────────────────────────────────────────────────────────────────────────────────── */
 
 const dinheiroOpc = z.string().max(20).transform((s, ctx) => {
@@ -226,7 +233,7 @@ export async function salvarProdutoAction(f: FormData) {
 
   // Fotos que saíram do produto e eram uploads do painel podem ser apagadas do disco.
   const novas = new Set(dados.fotos.map((x) => x.url));
-  for (const url of fotosAntigas) if (!novas.has(url)) await apagarFotoProduto(url);
+  await apagarSemUso(fotosAntigas.filter((url) => !novas.has(url)));
   atualizarVitrine();
   if (texto(f, "depois") === "rapido") voltar(`/admin/produtos/rapido?novo=${id}`, "ok", "Produto publicado na loja!");
   const ignoradas = dados.especificacoes.filter((e) => !(e.rotulo && e.valor)).length;
@@ -249,14 +256,41 @@ export async function trocarCapaAction(produtoId: string, url: string): Promise<
   return { ok: true };
 }
 
+async function excluirProduto(id: string): Promise<boolean> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return false;
+  const fotos = await q<{ url: string }>("select url from produto_fotos where produto_id = $1", [id]);
+  const apagados = await q("delete from produtos where id = $1 returning id", [id]);
+  await apagarSemUso(fotos.map((f) => f.url));
+  atualizarVitrine();
+  return apagados.length > 0;
+}
+
 export async function excluirProdutoAction(f: FormData) {
   await requireAdmin();
-  const id = texto(f, "id");
-  const fotos = await q<{ url: string }>("select url from produto_fotos where produto_id = $1", [id]);
-  await q("delete from produtos where id = $1", [id]);
-  for (const x of fotos) await apagarFotoProduto(x.url);
-  atualizarVitrine();
+  await excluirProduto(texto(f, "id"));
   voltar("/admin/produtos", "ok", "Produto excluído.");
+}
+
+/** Apagar direto da lista, sem sair do lugar (busca, categoria e página continuam como estão). */
+export async function apagarProdutoAction(id: string): Promise<{ ok: boolean; erro?: string }> {
+  await requireAdmin();
+  if (!(await excluirProduto(String(id)))) return { ok: false, erro: "Produto não encontrado. Recarregue a página." };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/** Esvazia o catálogo para começar do zero. Categorias e pedidos antigos (que guardam uma cópia dos itens) continuam. */
+export async function apagarTodosProdutosAction(_: unknown, f: FormData): Promise<{ erro?: string }> {
+  const a = await requireAdmin();
+  if (!(await confirmarSenha(a.id, String(f.get("senha") ?? "")))) return { erro: "A sua senha não confere." };
+  const { fotos, total } = await tx(async (c) => {
+    const fotos = (await c.query("select url from produto_fotos")).rows.map((r) => r.url as string);
+    const total = (await c.query("delete from produtos")).rowCount ?? 0;
+    return { fotos, total };
+  });
+  await apagarSemUso(fotos);
+  atualizarVitrine();
+  voltar("/admin/produtos", "ok", `${total === 1 ? "1 produto apagado" : `${total} produtos apagados`}. O catálogo está vazio.`);
 }
 
 export async function duplicarProdutoAction(f: FormData) {

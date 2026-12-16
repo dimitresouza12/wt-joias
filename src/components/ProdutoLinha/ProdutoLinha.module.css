@@ -11,6 +11,11 @@
 
 .lapis { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
 .lapis:hover { background: var(--gold-fill); border-color: #b8913d; color: var(--on-gold); }
+.lixeira { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: #9a2222; cursor: pointer; }
+.lixeira:hover:not(:disabled) { background: rgba(180, 40, 40, 0.07); border-color: rgba(180, 40, 40, 0.4); }
+.saindo { opacity: 0.45; pointer-events: none; }
+/* No celular os dois botões ficam um embaixo do outro, para o nome não espremer */
+@media (max-width: 699px) { .lado { flex-direction: column; align-items: flex-end; gap: 0.5rem; grid-row: 1 / span 2; } .tamanhos { grid-column: 2; } }
 
 /* Tamanhos: uma linha curta para cada um, com preço e estoque à vista */
 .tamanhos { grid-column: 2 / -1; grid-row: 2; list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; }

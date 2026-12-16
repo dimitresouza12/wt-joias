@@ -206,6 +206,8 @@ export default function Galeria({
             </div>
           )}
 
+          {categorias.length === 0 && <p className={styles.semPecas}>Estamos atualizando o catálogo. Fale com a gente pelo WhatsApp para ver as peças disponíveis.</p>}
+
           {visible.map((cat) => (
             <CategoryBlock
               key={cat.id}

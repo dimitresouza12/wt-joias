@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Pagina, Paginacao, Vazio, css } from "@/components/AdminUI/AdminUI";
+import ApagarCatalogo from "@/components/ApagarCatalogo/ApagarCatalogo";
 import ProdutoLinha, { type VariacaoLinha } from "@/components/ProdutoLinha/ProdutoLinha";
 import { q } from "@/lib/db";
 import s from "./produtos.module.css";
@@ -27,6 +28,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
   const onde = "($1::text is null or c.slug = $1) and ($2 = '' or p.nome ilike '%' || $2 || '%')";
 
   const [{ n: total }] = await q<{ n: number }>(`select count(*)::int as n from produtos p join categorias c on c.id = p.categoria_id where ${onde}`, [filtroCat, termo]);
+  const [{ n: noCatalogo }] = await q<{ n: number }>("select count(*)::int as n from produtos");
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const pagina = Math.min(Math.max(1, Number.parseInt(pg ?? "1", 10) || 1), paginas);
   const linhas = await q<Linha>(
@@ -51,7 +53,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
         <Link href={endereco({ q: termo })} className={`${css.filtro} ${!filtroCat ? css.filtroAtivo : ""}`}>Todas</Link>
         {cats.map((c) => <Link key={c.slug} href={endereco({ cat: c.slug, q: termo })} className={`${css.filtro} ${filtroCat === c.slug ? css.filtroAtivo : ""}`}>{c.titulo}</Link>)}
       </div>
-      {linhas.length === 0 ? <Vazio>Nenhum produto encontrado.</Vazio> : (<>
+      {linhas.length === 0 ? <Vazio>{noCatalogo === 0 ? "Nenhum produto ainda. Comece pelo cadastro rápido." : "Nenhum produto encontrado."}</Vazio> : (<>
         <ul className={`${s.lista}`} aria-label="Lista de produtos">
           {linhas.map((l) => {
             const variacoes: VariacaoLinha[] = (l.variacoes ?? []).map((v) => ({ id: v.id, rotulo: v.rotulo, preco: reais(v.preco), promo: reais(v.promo), estoque: v.estoque }));
@@ -60,6 +62,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
         </ul>
         <Paginacao pagina={pagina} total={total} porPagina={POR_PAGINA} href={(n) => endereco({ cat: filtroCat, q: termo, pg: n })} />
       </>)}
+      {noCatalogo > 0 && <ApagarCatalogo total={noCatalogo} />}
     </Pagina>
   );
 }

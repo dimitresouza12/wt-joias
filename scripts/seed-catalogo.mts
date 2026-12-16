@@ -15,8 +15,11 @@ export async function seedCatalogo(): Promise<{ categorias: number; produtos: nu
   const c = new pg.Client({ connectionString: ADMIN_URL });
   await c.connect();
   try {
+    // A importação acontece uma vez só: se o lojista apagar tudo no painel, uma nova implantação não traz as peças de volta.
+    const marcar = () => c.query("insert into config (chave, valor) values ('catalogo_importado', 'true'::jsonb) on conflict (chave) do nothing");
+    if ((await c.query("select 1 from config where chave = 'catalogo_importado'")).rowCount) return null;
     const { rows } = await c.query("select count(*)::int as n from categorias");
-    if (rows[0].n > 0) return null;
+    if (rows[0].n > 0) { await marcar(); return null; }
 
     await c.query("begin");
     let produtos = 0;
@@ -53,6 +56,7 @@ export async function seedCatalogo(): Promise<{ categorias: number; produtos: nu
     for (const [k, v] of Object.entries(inicial)) {
       await c.query("insert into config (chave, valor) values ($1,$2::jsonb) on conflict (chave) do nothing", [k, JSON.stringify(v)]);
     }
+    await marcar();
     await c.query("commit");
     return { categorias: categoriasIniciais.length, produtos };
   } catch (err) {

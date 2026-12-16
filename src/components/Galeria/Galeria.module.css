@@ -60,6 +60,8 @@
   margin: 0;
 }
 
+.semPecas { margin: 0; padding: 2.5rem 1.25rem; border: 1px solid var(--border); border-radius: 2px; text-align: center; color: var(--muted); line-height: 1.6; }
+
 /* ── Filter bar ── */
 .filterBar {
   display: flex;

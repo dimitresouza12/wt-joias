@@ -31,8 +31,8 @@ export default async function Page() {
     categorias = await getVitrine(cfg.whatsapp);
   } catch (e) {
     console.error("[vitrine] banco indisponível, usando o catálogo de reserva:", e instanceof Error ? e.message : e);
+    categorias = vitrineDeReserva(); // só quando o banco falha: catálogo esvaziado pelo lojista fica vazio
   }
-  if (!categorias.length) categorias = vitrineDeReserva();
 
   const WA_PHONE = cfg.whatsapp;
   const WA_BASE = `https://wa.me/${WA_PHONE}?text=`;

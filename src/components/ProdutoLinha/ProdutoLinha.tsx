@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { salvarProdutoRapidoAction } from "@/app/admin/acoes";
+import { apagarProdutoAction, salvarProdutoRapidoAction } from "@/app/admin/acoes";
 import ui from "@/components/AdminUI/AdminUI.module.css";
 import Icone from "@/components/Icone/Icone";
 import TrocarFoto from "@/components/TrocarFoto/TrocarFoto";
@@ -41,6 +41,8 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [apagando, setApagando] = useState(false);
+  const [erroLinha, setErroLinha] = useState("");
   const [, iniciar] = useTransition();
 
   const sujo = nome.trim() !== base.nome.trim() || ativo !== base.ativo || !igual(vars, base.variacoes);
@@ -57,6 +59,20 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
   };
   const fechar = () => janela.current?.close();
   const mudar = (i: number, parcial: Partial<VariacaoLinha>) => { setErro(""); setVars((x) => x.map((v, j) => (j === i ? { ...v, ...parcial } : v))); };
+
+  async function apagar() {
+    if (apagando || !confirm(`Apagar “${base.nome}” de vez? As fotos, os preços e o estoque dessa peça se perdem.`)) return;
+    setApagando(true);
+    setErroLinha("");
+    try {
+      const r = await apagarProdutoAction(produto.id);
+      if (!r.ok) { setErroLinha(r.erro ?? "Não consegui apagar."); setApagando(false); return; }
+      iniciar(() => router.refresh());
+    } catch {
+      setErroLinha("Não consegui apagar. Tente de novo.");
+      setApagando(false);
+    }
+  }
 
   async function salvar(e?: React.FormEvent) {
     e?.preventDefault();
@@ -79,7 +95,7 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
   }
 
   return (
-    <li className={styles.linha}>
+    <li className={`${styles.linha} ${apagando ? styles.saindo : ""}`} aria-busy={apagando}>
       <div className={styles.foto}><TrocarFoto produtoId={produto.id} nome={base.nome} foto={produto.foto} tamanho={76} /></div>
 
       <div className={styles.info}>
@@ -102,7 +118,9 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
 
       <div className={styles.lado}>
         {aviso && <span className={styles.aviso} role="status">{aviso}</span>}
+        {erroLinha && <span className={styles.erro} role="alert">{erroLinha}</span>}
         <button ref={lapis} type="button" className={styles.lapis} onClick={abrir} aria-label={`Editar ${base.nome}`} title="Edição rápida"><Icone nome="lapis" tamanho={20} /></button>
+        <button type="button" className={styles.lixeira} onClick={apagar} disabled={apagando} aria-label={`Apagar ${base.nome}`} title="Apagar produto"><Icone nome="lixeira" tamanho={20} /></button>
       </div>
 
       <dialog ref={janela} className={styles.janela} aria-labelledby={`t-${produto.id}`} onClick={(e) => { if (e.target === janela.current) fechar(); }} onClose={() => lapis.current?.focus()}>
