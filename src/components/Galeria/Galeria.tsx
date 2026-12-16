@@ -117,7 +117,7 @@ function Lightbox({
 export default function Galeria({
   sectionTitle = "CATÁLOGO ATUAL",
   sectionEyebrow = "Peças disponíveis",
-  sectionBody = "Modelos fotografados no nosso showroom. Toque na peça para ver o preço, escolher o comprimento e comprar com Pix ou cartão. Prefere conversar? O WhatsApp está sempre à mão.",
+  sectionBody = "Peças fotografadas no nosso showroom. Toque na peça para escolher o comprimento e comprar com Pix ou cartão.",
   categorias,
   semJuros = 1,
 }: Props) {
@@ -349,6 +349,8 @@ function PecaCard({
   const { toggle, isSelected, addSacola, abrirGaveta } = useCarrinho();
   const selected = isSelected(p.ctaHref);
   const barata = p.aVenda ? p.variacoes.reduce((a, b) => (b.precoCentavos < a.precoCentavos ? b : a)) : null;
+  // "a partir de" só quando os tamanhos têm preços diferentes
+  const variaPreco = new Set(p.variacoes.map((v) => v.precoCentavos)).size > 1;
 
   // Uma opção só: vai direto para o carrinho. Várias: abre a peça para escolher.
   function porNoCarrinho() {
@@ -465,7 +467,7 @@ function PecaCard({
 
         {/* Botão expandir — fora do link para não conflitar */}
         <button
-          className={styles.expandBtn}
+          className={`${styles.expandBtn} ${p.aVenda ? styles.expandVenda : ""}`}
           onClick={() => onExpand(images, p.alt, active)}
           aria-label="Ver em tela cheia"
         >
@@ -484,7 +486,7 @@ function PecaCard({
         <span className={styles.itemDetail}>{p.detail}</span>
         <div className={styles.itemPreco}>
           {barata
-            ? <Preco centavos={barata.precoCentavos} original={barata.precoOriginalCentavos} aPartirDe={p.variacoes.length > 1} semJuros={semJuros} />
+            ? <Preco centavos={barata.precoCentavos} original={barata.precoOriginalCentavos} aPartirDe={variaPreco} semJuros={semJuros} />
             : <span className={styles.consulta}>Preço sob consulta</span>}
         </div>
         {p.aVenda ? (

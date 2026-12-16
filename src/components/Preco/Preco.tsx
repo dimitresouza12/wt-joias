@@ -8,9 +8,13 @@ export default function Preco({ centavos, original, aPartirDe, semJuros = 1, gra
   const parc = parcelaSemJuros(centavos, semJuros);
   return (
     <div className={`${styles.bloco} ${grande ? styles.grande : ""}`}>
+      {(aPartirDe || original) && (
+        <p className={styles.antes}>
+          {aPartirDe && <small>a partir de</small>}
+          {original ? <s>{brl(original)}</s> : null}
+        </p>
+      )}
       <p className={styles.linha}>
-        {aPartirDe && <small>a partir de</small>}
-        {original ? <s>{brl(original)}</s> : null}
         <b>{brl(centavos)}</b>
         {original ? <span className={styles.off}>{descontoPct(original, centavos)}% OFF</span> : null}
       </p>

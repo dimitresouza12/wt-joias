@@ -75,7 +75,7 @@ export default function PreviewPeca({ dados }: { dados: PreviewDados }) {
                 <h4 className={styles.nome}>{dados.nome || "Nome do produto"}</h4>
                 {dados.detalhe && <p className={styles.detalhe}>{dados.detalhe}</p>}
                 {r.barata
-                  ? <Preco centavos={r.barata.efetivo} original={r.barata.original} aPartirDe={r.vs.length > 1} />
+                  ? <Preco centavos={r.barata.efetivo} original={r.barata.original} aPartirDe={new Set(r.vs.map((v) => v.efetivo)).size > 1} />
                   : <p className={styles.consulta}>Sob consulta · sem preço cadastrado</p>}
                 <span className={`${styles.botaoCard} ${r.aVenda && !r.esgotado ? "" : styles.botaoCardOff}`}>
                   {r.aVenda ? (r.esgotado ? "Esgotado" : "Adicionar ao carrinho") : <IconeWhats tamanho={16} />}

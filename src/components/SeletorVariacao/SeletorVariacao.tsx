@@ -119,7 +119,7 @@ export default function SeletorVariacao({ peca, semJuros = 1, onClose }: Props) 
               {esgotado ? "Esgotado" : adicionado ? "Adicionado ✓" : `Adicionar ao carrinho · ${v ? brl(v.precoCentavos * qtd) : ""}`}
             </button>
           </div>
-          {poucas && <p className={styles.aviso}>Últimas {v!.estoque} {v!.estoque === 1 ? "unidade" : "unidades"}.</p>}
+          {poucas && <p className={styles.aviso}>{v!.estoque === 1 ? "Última unidade." : `Últimas ${v!.estoque} unidades.`}</p>}
 
           <a href={peca.ctaHref} target="_blank" rel="noopener noreferrer" className={styles.whats}>Prefiro tirar dúvidas no WhatsApp →</a>
         </div>

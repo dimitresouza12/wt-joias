@@ -441,7 +441,7 @@
   color: var(--muted);
 }
 
-.itemPreco { margin-top: 0.45rem; padding: 0 0.15rem; }
+.itemPreco { align-self: end; margin-top: 0.45rem; padding: 0 0.15rem; } /* preços vizinhos alinhados pela base */
 .consulta { font-size: 0.82rem; color: var(--muted); }
 
 .comprar, .consultar {
@@ -527,19 +527,34 @@
 
 /* ── Mobile ── */
 @media (max-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-    column-gap: 0.75rem;
-  }
-  .item {
-    margin-bottom: 1.4rem;
-  }
+  .section { padding: 3rem 1rem; }
+  .section::before { right: 1rem; }
+  .header { margin-bottom: 1.25rem; }
+  .eyebrow { margin-bottom: 0.6rem; letter-spacing: 0.3em; }
+  .title { margin-bottom: 0.7rem; }
+  .body { line-height: 1.55; }
+
+  /* Filtros numa linha só, arrastando para o lado */
+  .filterBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; margin: 0 -1rem 1.5rem; padding: 10px 1rem; }
+  .filterBar::-webkit-scrollbar { display: none; }
+  .filterBtn { flex-shrink: 0; letter-spacing: 0.1em; font-size: 0.72rem; padding: 0 14px; border-radius: 999px; }
+
+  .block { margin-bottom: 3rem; }
+  .blockHeader { gap: 0.45rem; margin-bottom: 1.1rem; padding-bottom: 0.9rem; }
+
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.65rem; }
+  .item { margin-bottom: 1.6rem; }
+  .itemName { margin-top: 0.6rem; font-size: 0.84rem; letter-spacing: 0.02em; line-height: 1.3; overflow-wrap: anywhere; }
+  .itemDetail { font-size: 0.72rem; letter-spacing: 0; }
+  .comprar, .consultar { margin-top: 0.6rem; }
   .longo { display: none; }
+  .verMaisBtn { width: 100%; justify-content: center; letter-spacing: 0.1em; min-height: 48px; padding-inline: 1rem; }
 }
 
 /* Expand sempre visível no touch; setas escondidas (swipe é o gesto natural) */
 @media (hover: none) {
   .expandBtn { opacity: 1; }
+  .expandVenda { display: none; } /* peça à venda: tocar na foto já abre a peça, com as fotos grandes */
   .carouselNav { display: none; }
 }
 

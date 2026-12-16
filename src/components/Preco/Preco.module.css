@@ -1,11 +1,12 @@
 .bloco { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 .linha { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
-.linha small { font-size: 0.72rem; color: var(--muted); }
-.linha s { font-size: 0.82rem; color: var(--muted); }
+.antes { margin: 0 0 0.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35rem; }
+.antes small { font-size: 0.72rem; color: var(--muted); }
+.antes s { font-size: 0.8rem; color: var(--muted); }
 .linha b { font-size: 1.08rem; font-weight: 800; color: var(--ink); }
 .off { padding: 0.18rem 0.4rem; border-radius: 4px; background: #9a2222; color: #f9eeda; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
 .parcela { margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .parcela b { color: var(--ink); font-weight: 700; }
 .grande .linha b { font-size: clamp(1.5rem, 3vw, 1.9rem); }
-.grande .linha s { font-size: 1rem; }
+.grande .antes s { font-size: 1rem; }
 .grande .parcela { font-size: 0.92rem; }
