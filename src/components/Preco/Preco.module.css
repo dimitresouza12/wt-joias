@@ -10,3 +10,4 @@
 .grande .linha b { font-size: clamp(1.5rem, 3vw, 1.9rem); }
 .grande .antes s { font-size: 1rem; }
 .grande .parcela { font-size: 0.92rem; }
+@media (max-width: 640px) { .parcela { font-size: 0.72rem; } }

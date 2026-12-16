@@ -39,6 +39,13 @@
   .barra { bottom: clamp(5.75rem, 20vw, 6.5rem); padding: 0.6rem 0.9rem; }
   .empilhada { bottom: calc(clamp(5.75rem, 20vw, 6.5rem) + 4.9rem); }
   .titulo { white-space: nowrap; }
+}
+/* Telas estreitas: o botão encurta por dentro em vez de vazar da barra */
+@media (max-width: 360px) {
+  .barra { gap: 0.5rem; padding: 0.55rem 0.6rem; }
+  .resumo { gap: 0.5rem; }
+  .titulo { letter-spacing: 0.04em; }
+  .finalizar { padding: 0.65rem 0.7rem; letter-spacing: 0.02em; font-size: 0.68rem; }
   .finalizar { padding: 0.65rem 0.8rem; letter-spacing: 0.05em; }
 }
 
