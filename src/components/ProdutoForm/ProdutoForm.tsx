@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { duplicarProdutoAction, excluirProdutoAction, salvarProdutoAction } from "@/app/admin/acoes";
+import EspecificacoesEditor from "@/components/EspecificacoesEditor/EspecificacoesEditor";
 import Icone from "@/components/Icone/Icone";
 import PreviewPeca from "@/components/PreviewPeca/PreviewPeca";
 import { enviarFoto } from "@/lib/imagem-cliente";
@@ -155,18 +156,7 @@ export default function ProdutoForm({ inicial, categorias }: Props) {
           <button type="button" className={styles.botaoSec} onClick={() => set("variacoes", [...p.variacoes, { rotulo: "", preco: "", promo: "", estoque: 0, pesoG: "", ativo: true }])}>+ Adicionar variação</button>
         </section>
 
-        <section className={styles.bloco}>
-          <h2 className={styles.titulo}>Especificações</h2>
-          <p className={styles.dica}>Detalhes técnicos que aparecem na ficha da peça (ex.: Largura · 4 mm, Fecho · Gaveta, Garantia · 6 meses).</p>
-          {p.especificacoes.map((e, i) => (
-            <div key={i} className={styles.espec}>
-              <input className={styles.input} value={e.rotulo} onChange={(ev) => set("especificacoes", p.especificacoes.map((x, j) => (j === i ? { ...x, rotulo: ev.target.value } : x)))} placeholder="Largura" aria-label="Nome da especificação" maxLength={60} />
-              <input className={styles.input} value={e.valor} onChange={(ev) => set("especificacoes", p.especificacoes.map((x, j) => (j === i ? { ...x, valor: ev.target.value } : x)))} placeholder="4 mm" aria-label="Valor" maxLength={200} />
-              <button type="button" className={styles.remover} onClick={() => set("especificacoes", p.especificacoes.filter((_, j) => j !== i))} aria-label="Remover especificação">✕</button>
-            </div>
-          ))}
-          {p.especificacoes.length < 20 && <button type="button" className={styles.botaoSec} onClick={() => set("especificacoes", [...p.especificacoes, { rotulo: "", valor: "" }])}>+ Adicionar especificação</button>}
-        </section>
+        <EspecificacoesEditor valor={p.especificacoes} onChange={(v) => set("especificacoes", v)} />
 
         <section className={styles.bloco}>
           <h2 className={styles.titulo}>WhatsApp</h2>

@@ -229,7 +229,9 @@ export async function salvarProdutoAction(f: FormData) {
   for (const url of fotosAntigas) if (!novas.has(url)) await apagarFotoProduto(url);
   atualizarVitrine();
   if (texto(f, "depois") === "rapido") voltar(`/admin/produtos/rapido?novo=${id}`, "ok", "Produto publicado na loja!");
-  voltar(`/admin/produtos/${id}`, "ok", "Produto salvo.");
+  const ignoradas = dados.especificacoes.filter((e) => !(e.rotulo && e.valor)).length;
+  const aviso = ignoradas ? ` ${ignoradas === 1 ? "1 especificação sem nome ou valor ficou de fora" : `${ignoradas} especificações sem nome ou valor ficaram de fora`}.` : "";
+  voltar(`/admin/produtos/${id}`, "ok", `Produto salvo e atualizado na loja.${aviso}`);
 }
 
 /** Troca a capa de um produto: a foto nova vira a primeira e as antigas continuam logo depois. */
