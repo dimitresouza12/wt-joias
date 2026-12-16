@@ -22,11 +22,13 @@ type Props = { email: string; nome: string; principal: boolean; aConferir: numbe
 export default function PainelShell({ email, nome, principal, aConferir, aEnviar, lojaUrl, children }: Props) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
+  // Ao tocar num item, ele já aparece selecionado: a tela nova chega do servidor logo depois (nunca parece parado).
+  const [destino, setDestino] = useState<string | null>(null);
   const lateral = useRef<HTMLElement>(null);
   const botaoMais = useRef<HTMLButtonElement>(null);
 
   // Fecha a gaveta ao trocar de página e com a tecla Esc (devolvendo o foco ao botão que a abriu).
-  useEffect(() => { const t = setTimeout(() => setAberto(false), 0); return () => clearTimeout(t); }, [pathname]);
+  useEffect(() => { const t = setTimeout(() => { setAberto(false); setDestino(null); }, 0); return () => clearTimeout(t); }, [pathname]);
   useEffect(() => {
     if (!aberto) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setAberto(false); botaoMais.current?.focus(); } };
@@ -67,10 +69,12 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
     },
   ];
 
+  const caminho = destino ?? pathname;
   const ativo = (href: string) =>
-    href === "/admin" ? pathname === "/admin"
-      : href === "/admin/produtos" ? pathname === "/admin/produtos" || /^\/admin\/produtos\/(?!rapido)/.test(pathname)
-      : pathname.startsWith(href);
+    href === "/admin" ? caminho === "/admin"
+      : href === "/admin/produtos" ? caminho === "/admin/produtos" || /^\/admin\/produtos\/(?!rapido)/.test(caminho)
+      : caminho.startsWith(href);
+  const ir = (href: string) => () => setDestino(href);
   const todos = grupos.flatMap((g) => g.itens);
   const atual = todos.find((i) => ativo(i.href))?.rotulo ?? (pathname.startsWith("/admin/conta") ? "Minha conta" : "Painel");
   const grupoAtual = grupos.find((g) => g.itens.some((i) => ativo(i.href)))?.titulo;
@@ -79,7 +83,7 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
   const pendentes = aConferir + aEnviar;
 
   const aba = (href: string, rotulo: string, icone: NomeIcone, badge?: number) => (
-    <Link href={href} className={`${styles.aba} ${ativo(href) ? styles.abaAtiva : ""}`} aria-current={ativo(href) ? "page" : undefined}>
+    <Link href={href} onClick={ir(href)} className={`${styles.aba} ${ativo(href) ? styles.abaAtiva : ""}`} aria-current={ativo(href) ? "page" : undefined}>
       <span className={styles.abaIcone}>
         <Icone nome={icone} tamanho={24} />
         {!!badge && <em className={styles.abaBadge} aria-label={`${badge} pendentes`}>{badge}</em>}
@@ -103,7 +107,7 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
             <div key={g.titulo} className={styles.grupo}>
               <p className={styles.grupoTitulo}>{g.titulo}</p>
               {g.itens.map((i) => (
-                <Link key={i.href} href={i.href} className={`${styles.item} ${ativo(i.href) ? styles.itemAtivo : ""}`} aria-current={ativo(i.href) ? "page" : undefined}>
+                <Link key={i.href} href={i.href} onClick={ir(i.href)} className={`${styles.item} ${ativo(i.href) ? styles.itemAtivo : ""}`} aria-current={ativo(i.href) ? "page" : undefined}>
                   <Icone nome={i.icone} />
                   <span>{i.rotulo}</span>
                   {!!i.badge && <em className={styles.badge} aria-label={`${i.badge} pendentes`}>{i.badge}</em>}
@@ -144,7 +148,7 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
       <nav className={styles.abas} aria-label="Atalhos">
         {aba("/admin", "Início", "inicio")}
         {aba("/admin/pedidos", "Pedidos", "pedidos", pendentes)}
-        <Link href="/admin/produtos/rapido" className={styles.fab} aria-label="Cadastrar produto rápido com foto">
+        <Link href="/admin/produtos/rapido" onClick={ir("/admin/produtos/rapido")} className={styles.fab} aria-label="Cadastrar produto rápido com foto">
           <Icone nome="mais" tamanho={28} />
           <span>Novo</span>
         </Link>

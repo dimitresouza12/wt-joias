@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cache } from "react";
 import bcrypt from "bcryptjs";
 import { q, tx } from "./db";
 
@@ -9,10 +10,10 @@ import { q, tx } from "./db";
 export const HORAS_CONVITE = 48;
 const hash = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
-export async function ehPrincipal(adminId: string): Promise<boolean> {
+export const ehPrincipal = cache(async (adminId: string): Promise<boolean> => {
   const [a] = await q<{ id: string }>("select id from admins order by criado_em, id limit 1");
   return a?.id === adminId;
-}
+});
 
 export const listarAcessos = () => q<{ id: string; email: string; nome: string }>("select id, email, nome from admins order by criado_em, id");
 export const listarConvites = () => q<{ email: string }>("select email from admin_convites where expira_em > now() order by criado_em");

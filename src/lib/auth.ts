@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
@@ -53,7 +54,7 @@ export async function sair() {
 }
 
 /** Admin logado ou null. A sessão confere no banco: trocar a senha derruba logins antigos. */
-export async function getAdmin(): Promise<Admin | null> {
+export const getAdmin = cache(async (): Promise<Admin | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
@@ -66,7 +67,7 @@ export async function getAdmin(): Promise<Admin | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function requireAdmin(): Promise<Admin> {
   const a = await getAdmin();

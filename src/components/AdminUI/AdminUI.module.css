@@ -1,6 +1,6 @@
 /* ── Página ── */
 .pagina {
-  max-width: 1240px;
+  max-width: none;
   margin: 0 auto;
   padding: clamp(1.1rem, 3vw, 2rem) clamp(0.9rem, 3vw, 2rem) 6rem;
 }

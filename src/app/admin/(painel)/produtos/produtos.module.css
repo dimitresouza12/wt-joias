@@ -1,18 +1,2 @@
-/* Celular: lista de cartões com foto, preço e troca de foto com um toque. Tabela só em tela larga. */
-.cartoes { display: none; list-style: none; margin: 0; padding: 0; gap: 0.7rem; }
-.cartao { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
-.corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-.nome { display: flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 1.02rem; line-height: 1.25; color: var(--ink); }
-.cat { font-size: 0.84rem; color: var(--muted); }
-.meta { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; align-items: center; font-size: 0.92rem; }
-.preco { font-weight: 700; }
-.acoes { display: flex; gap: 0.5rem; margin-top: 0.3rem; flex-wrap: wrap; }
-.acao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; border: 1px solid var(--border-strong); color: var(--ink); background: var(--surface); box-shadow: var(--shadow-sm); }
-.acaoOuro { background: var(--gold-fill); border-color: #b8913d; color: var(--on-gold); }
-
-.colFoto { width: 68px; padding-right: 0 !important; }
-
-@media (max-width: 700px) {
-  .cartoes { display: grid; }
-  .tabelaWide { display: none; }
-}
+/* Lista de produtos: um painel só, com as peças separadas por linhas finas (sem cartão por peça). */
+.lista { list-style: none; margin: 0; padding: 0 clamp(0.9rem, 2vw, 1.4rem); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }

@@ -216,7 +216,7 @@ try {
   const q2 = await novoCtx(390, 844);
   const l = q2.page;
   await l.goto(`${PAINEL}/admin/produtos?q=${encodeURIComponent(NOME)}`, { waitUntil: "load" });
-  const cartao = l.locator("li", { hasText: NOME }).first();
+  const cartao = l.locator("li", { has: l.locator(`input[name="nome"][value="${NOME}"]`) }).first();
   ok(await cartao.isVisible(), "a peça aparece como cartão no celular");
   ok(!(await l.locator("table").first().isVisible().catch(() => false)), "a tabela não aparece no celular");
   await print(l, "m-produtos-busca");

@@ -16,6 +16,7 @@ import { normalizarChave, type TipoChave } from "@/lib/pix";
 
 /** Volta para a página com uma mensagem na URL (?ok= ou ?erro=). */
 function voltar(caminho: string, tipo: "ok" | "erro", msg: string): never {
+  revalidatePath("/admin", "layout"); // o painel guarda telas por poucos segundos: depois de qualquer ação, tudo se renova
   const sep = caminho.includes("?") ? "&" : "?";
   redirect(`${caminho}${sep}${tipo}=${encodeURIComponent(msg)}`);
 }
@@ -298,6 +299,60 @@ export async function salvarPrecosAction(f: FormData) {
   }).catch((e) => { if (e instanceof ErroPedido) voltar(destino, "erro", e.message); throw e; });
   atualizarVitrine();
   voltar(destino, "ok", n ? `${n} ${n === 1 ? "linha atualizada" : "linhas atualizadas"}.` : "Nada mudou.");
+}
+
+/** Edição rápida na lista de produtos: nome, se aparece na loja e, por tamanho, preço, promoção e estoque. Devolve os ids (os tamanhos novos ganham id aqui). */
+const RapidoEntrada = z.object({
+  id: z.string().uuid(),
+  nome: z.string().trim().min(2, "Dê um nome ao produto.").max(120),
+  ativo: z.boolean(),
+  variacoes: z.array(z.object({
+    id: z.string().uuid().nullable(),
+    rotulo: z.string().trim().min(1, "Todo tamanho precisa de um nome (ex.: 60 cm).").max(40),
+    preco: z.string().max(20), promo: z.string().max(20),
+    estoque: z.number().int().min(0).max(100000),
+  })).min(1).max(30),
+});
+
+export async function salvarProdutoRapidoAction(entrada: unknown): Promise<{ ok: true; ids: string[] } | { ok: false; erro: string }> {
+  await requireAdmin();
+  const r = RapidoEntrada.safeParse(entrada);
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message ?? "Dados inválidos." };
+  const d = r.data;
+  try {
+    const ids = await tx(async (c) => {
+      const { rowCount } = await c.query("update produtos set nome = $2, ativo = $3 where id = $1", [d.id, d.nome, d.ativo]);
+      if (!rowCount) throw new ErroPedido("Produto não encontrado.", 404);
+      const saida: string[] = [];
+      for (const v of d.variacoes) {
+        const p = v.preco.trim() ? parseReais(v.preco) : null;
+        const pr = v.promo.trim() ? parseReais(v.promo) : null;
+        if (v.preco.trim() && p === null) throw new ErroPedido(`Preço inválido em “${v.rotulo}”. Use números, como 129,90.`);
+        if (v.promo.trim() && pr === null) throw new ErroPedido(`Promoção inválida em “${v.rotulo}”.`);
+        if (pr != null && pr > 0 && (p == null || pr >= p)) throw new ErroPedido(`Em “${v.rotulo}” a promoção precisa ser menor que o preço.`);
+        if (v.id) {
+          const u = await c.query(
+            "update variacoes set rotulo = $3, preco_centavos = $4, preco_promo_centavos = $5, estoque = $6 where id = $1 and produto_id = $2 returning id",
+            [v.id, d.id, v.rotulo, p, pr || null, v.estoque]);
+          if (!u.rowCount) throw new ErroPedido("Um dos tamanhos não existe mais. Recarregue a página.");
+          saida.push(v.id);
+        } else {
+          const { rows: [n] } = await c.query(
+            `insert into variacoes (produto_id, rotulo, preco_centavos, preco_promo_centavos, estoque, ativo, ordem)
+             values ($1, $2, $3, $4, $5, true, (select coalesce(max(ordem), 0) + 1 from variacoes where produto_id = $1)) returning id`,
+            [d.id, v.rotulo, p, pr || null, v.estoque]);
+          saida.push(n.id as string);
+        }
+      }
+      return saida;
+    });
+    atualizarVitrine();
+    revalidatePath("/admin", "layout");
+    return { ok: true, ids };
+  } catch (e) {
+    if (e instanceof ErroPedido) return { ok: false, erro: e.message };
+    throw e;
+  }
 }
 
 /* ── Configurações ──────────────────────────────────────────────────────────────────────────────────────── */
