@@ -5,7 +5,8 @@ import Image from "next/image";
 import { salvarPrecosAction } from "@/app/admin/acoes";
 import Icone from "@/components/Icone/Icone";
 import PreviewPeca from "@/components/PreviewPeca/PreviewPeca";
-import { parseReais } from "@/lib/util";
+import { parseReais, parsePromo, temValor } from "@/lib/util";
+import CampoPromo from "@/components/CampoPromo/CampoPromo";
 import styles from "./PrecosEditor.module.css";
 
 export type ProdutoEditor = {
@@ -48,8 +49,10 @@ export default function PrecosEditor({ produtos, voltar }: { produtos: ProdutoEd
   };
 
   const erroPromo = (id: string) => {
-    const p = parseReais(valores[id].preco) ?? 0, r = parseReais(valores[id].promo);
-    return r != null && r > 0 && (p === 0 || r >= p);
+    const p = parseReais(valores[id].preco) ?? 0;
+    if (!temValor(valores[id].promo)) return false;
+    const r = parsePromo(valores[id].promo, p);
+    return r === null || (r > 0 && (p === 0 || r >= p));
   };
 
   return (
@@ -74,7 +77,7 @@ export default function PrecosEditor({ produtos, voltar }: { produtos: ProdutoEd
                   </span>
                 </header>
                 <div className={styles.linhas}>
-                  <div className={`${styles.linha} ${styles.linhaTitulo}`} aria-hidden="true"><span>Opção</span><span>Preço (R$)</span><span>Promoção (R$)</span><span>Estoque</span></div>
+                  <div className={`${styles.linha} ${styles.linhaTitulo}`} aria-hidden="true"><span>Opção</span><span>Preço (R$)</span><span>Promoção</span><span>Estoque</span></div>
                   {p.variacoes.map((v) => {
                     const x = valores[v.id];
                     return (
@@ -84,7 +87,7 @@ export default function PrecosEditor({ produtos, voltar }: { produtos: ProdutoEd
                           <input name={`preco_${v.id}`} value={x.preco} onChange={(e) => set(v.id, { preco: e.target.value })} inputMode="decimal" placeholder="sob consulta" className={styles.input} aria-label={`Preço de ${p.nome} ${v.rotulo}`} />
                         </label>
                         <label className={styles.celula}><span className={styles.rot}>Promoção</span>
-                          <input name={`promo_${v.id}`} value={x.promo} onChange={(e) => set(v.id, { promo: e.target.value })} inputMode="decimal" placeholder="—" className={`${styles.input} ${erroPromo(v.id) ? styles.erro : ""}`} aria-label={`Promoção de ${p.nome} ${v.rotulo}`} aria-invalid={erroPromo(v.id)} />
+                          <CampoPromo name={`promo_${v.id}`} value={x.promo} onChange={(promo) => set(v.id, { promo })} preco={x.preco} className={`${styles.input} ${erroPromo(v.id) ? styles.erro : ""}`} rotulo={`Promoção de ${p.nome} ${v.rotulo}`} invalido={erroPromo(v.id)} />
                         </label>
                         <div className={styles.celula}><span className={styles.rot}>Estoque</span>
                           <div className={styles.passo}>

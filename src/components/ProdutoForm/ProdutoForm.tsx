@@ -6,6 +6,7 @@ import EspecificacoesEditor from "@/components/EspecificacoesEditor/Especificaco
 import Icone from "@/components/Icone/Icone";
 import PreviewPeca from "@/components/PreviewPeca/PreviewPeca";
 import { enviarFoto } from "@/lib/imagem-cliente";
+import CampoPromo from "@/components/CampoPromo/CampoPromo";
 import styles from "./ProdutoForm.module.css";
 
 export type ProdutoInicial = {
@@ -143,7 +144,7 @@ export default function ProdutoForm({ inicial, categorias }: Props) {
               <div key={v.id ?? `n${i}`} className={styles.variacao}>
                 <label className={styles.campo}><span>Opção</span><input className={styles.input} value={v.rotulo} onChange={(e) => alt({ rotulo: e.target.value })} maxLength={40} placeholder="60 cm" /></label>
                 <label className={styles.campo}><span>Preço (R$)</span><input className={styles.input} inputMode="decimal" value={v.preco} onChange={(e) => alt({ preco: e.target.value })} placeholder="129,90" /></label>
-                <label className={styles.campo}><span>Promoção (R$)</span><input className={styles.input} inputMode="decimal" value={v.promo} onChange={(e) => alt({ promo: e.target.value })} placeholder="—" /></label>
+                <label className={styles.campo}><span>Promoção</span><CampoPromo value={v.promo} onChange={(promo) => alt({ promo })} preco={v.preco} className={styles.input} rotulo="Promoção" /></label>
                 <label className={styles.campo}><span>Estoque</span><input className={styles.input} type="number" min={0} value={v.estoque} onChange={(e) => alt({ estoque: Number(e.target.value) })} /></label>
                 <label className={styles.campo}><span>Peso (g)</span><input className={styles.input} type="number" min={0} value={v.pesoG} onChange={(e) => alt({ pesoG: e.target.value })} placeholder="opcional" /></label>
                 <div className={styles.varAcoes}>

@@ -12,7 +12,7 @@ const mascCpf = (c: string) => c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.
 const mascCep = (c: string | null) => (c ? c.replace(/(\d{5})(\d{3})/, "$1-$2") : "");
 
 type Ped = {
-  id: string; numero: number; codigo: string; status: Status; metodo: "pix" | "cartao"; comprador_nome: string; comprador_cpf: string; comprador_email: string; comprador_whatsapp: string;
+  id: string; numero: number; codigo: string; status: Status; metodo: "pix" | "cartao"; comprador_nome: string; comprador_cpf: string; comprador_email: string; comprador_whatsapp: string; desconto_centavos: number; cupom_codigo: string | null; pix_mp_id: string | null;
   entrega_tipo: string; end_cep: string | null; end_logradouro: string | null; end_numero: string | null; end_complemento: string | null; end_bairro: string | null; end_cidade: string | null; end_uf: string | null;
   frete_servico: string | null; frete_prazo_dias: number | null; frete_centavos: number; subtotal_centavos: number; total_centavos: number; parcelas: number;
   comprovante_chave: string | null; pagamento_informado_em: string | null; pago_em: string | null; mp_payment_id: string | null; mp_status: string | null;
@@ -58,7 +58,7 @@ export default async function PedidoDetalhe({ params, searchParams }: { params: 
           {p.comprovante_chave ? " (o comprovante enviado está abaixo; comprovante pode ser falso, o que vale é o extrato)" : ""}.
         </div>
       )}
-      {p.status === "aguardando_pagamento" && p.metodo === "pix" && <p className={css.alerta}>Aguardando o Pix de <b>{brl(p.total_centavos)}</b>. Se já caiu no seu Inter, pode confirmar mesmo sem o cliente avisar.{p.expira_em ? ` Expira em ${dataHora(p.expira_em)}.` : ""}</p>}
+      {p.status === "aguardando_pagamento" && p.metodo === "pix" && <p className={css.alerta}>Aguardando o Pix de <b>{brl(p.total_centavos)}</b>. {p.pix_mp_id ? "O Mercado Pago confirma sozinho quando o cliente pagar." : "Se já caiu no seu banco, pode confirmar mesmo sem o cliente avisar."}{p.expira_em ? ` Expira em ${dataHora(p.expira_em)}.` : ""}</p>}
 
       <Cartao titulo="O que fazer agora" destaque>
         <div className={css.linha}>
@@ -114,6 +114,7 @@ export default async function PedidoDetalhe({ params, searchParams }: { params: 
         </ul>
         <dl className={css.totais}>
           <div><dt>Subtotal</dt><dd>{brl(p.subtotal_centavos)}</dd></div>
+          {p.desconto_centavos > 0 && <div><dt>Cupom {p.cupom_codigo}</dt><dd>−{brl(p.desconto_centavos)}</dd></div>}
           <div><dt>Frete</dt><dd>{p.frete_centavos ? brl(p.frete_centavos) : "grátis"}</dd></div>
           <div className={css.totalFinal}><dt>Total</dt><dd>{brl(p.total_centavos)}</dd></div>
         </dl>

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { Config } from "./config";
 
 /**
  * Cartão pelo Mercado Pago, dentro do site (Checkout Transparente, API de Orders: /v1/orders).
@@ -16,6 +17,44 @@ export function modoCartao(): ModoCartao {
   if (process.env.MP_ACCESS_TOKEN && process.env.MP_PUBLIC_KEY) return "mp";
   if (process.env.NODE_ENV !== "production" && process.env.CARTAO_SANDBOX === "1") return "sandbox";
   return "off";
+}
+
+/** O Pix automático usa o mesmo token do cartão. */
+export const mpPronto = () => !!process.env.MP_ACCESS_TOKEN;
+export const pixAutomatico = (c: Config) => c.pix_automatico && mpPronto();
+/** Dá para vender no Pix? Pela chave cadastrada (manual) ou pelo Mercado Pago (automático). */
+export const pixDisponivel = (c: Config) => !!c.pix_chave || pixAutomatico(c);
+
+/** Cria a cobrança Pix no Mercado Pago. null = não deu (quem chama decide o que fazer). */
+export async function criarPixMp(p: { codigo: string; numero: number; valorCentavos: number; email: string; minutos: number }): Promise<{ id: string; payload: string } | null> {
+  const valor = (p.valorCentavos / 100).toFixed(2);
+  try {
+    const r = await fetch("https://api.mercadopago.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": `pix-${p.codigo}`,
+      },
+      body: JSON.stringify({
+        type: "online",
+        processing_mode: "automatic",
+        total_amount: valor,
+        external_reference: p.codigo,
+        description: `WT Joias · pedido ${p.numero}`,
+        payer: { email: p.email },
+        transactions: { payments: [{ amount: valor, payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: `PT${p.minutos}M` }] },
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const j = (await r.json().catch(() => ({}))) as { id?: string; errors?: unknown; transactions?: { payments?: { payment_method?: { qr_code?: string } }[] } };
+    const payload = j.transactions?.payments?.[0]?.payment_method?.qr_code;
+    if (r.ok && j.id && payload) return { id: j.id, payload };
+    console.error("[mp] pix não criado", r.status, JSON.stringify(j.errors ?? "").slice(0, 500));
+  } catch (e) {
+    console.error("[mp] falha de rede no pix", e instanceof Error ? e.message : e);
+  }
+  return null;
 }
 
 export type DadosCartao = {

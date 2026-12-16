@@ -6,7 +6,8 @@ import { apagarProdutoAction, salvarProdutoRapidoAction } from "@/app/admin/acoe
 import ui from "@/components/AdminUI/AdminUI.module.css";
 import Icone from "@/components/Icone/Icone";
 import TrocarFoto from "@/components/TrocarFoto/TrocarFoto";
-import { brl, parseReais } from "@/lib/util";
+import { brl, parsePromo, parseReais, temValor } from "@/lib/util";
+import CampoPromo from "@/components/CampoPromo/CampoPromo";
 import styles from "./ProdutoLinha.module.css";
 
 export type VariacaoLinha = { id: string | null; rotulo: string; preco: string; promo: string; estoque: number };
@@ -19,7 +20,7 @@ const igual = (a: VariacaoLinha[], b: VariacaoLinha[]) =>
 
 /** O que a peça mostra na lista: preço normal, ou o riscado e a promoção, ou "sob consulta". */
 function Preco({ v }: { v: VariacaoLinha }) {
-  const p = parseReais(v.preco) ?? 0, r = parseReais(v.promo) ?? 0;
+  const p = parseReais(v.preco) ?? 0, r = parsePromo(v.promo, p) ?? 0;
   if (p <= 0) return <span className={styles.consulta}>Sem preço</span>;
   return r > 0 && r < p ? <span className={styles.preco}><s>{brl(p)}</s> {brl(r)}</span> : <span className={styles.preco}>{brl(p)}</span>;
 }
@@ -46,7 +47,7 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
   const tem = base.variacoes.some((v) => (parseReais(v.preco) ?? 0) > 0);
   const total = base.variacoes.reduce((s, v) => s + v.estoque, 0);
   const situacao = !base.ativo ? ["Oculto", "selo_neutro"] : !tem ? ["Sob consulta", "selo_neutro"] : total === 0 ? ["Esgotado", "selo_vermelho"] : ["Na loja", "selo_verde"];
-  const promoErro = (v: VariacaoLinha) => { const p = parseReais(v.preco) ?? 0, r = parseReais(v.promo); return r != null && r > 0 && (p === 0 || r >= p); };
+  const promoErro = (v: VariacaoLinha) => { const p = parseReais(v.preco) ?? 0; if (!temValor(v.promo)) return false; const r = parsePromo(v.promo, p); return r === null || (r > 0 && (p === 0 || r >= p)); };
 
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 4000); return () => clearTimeout(t); }, [aviso]);
 
@@ -141,7 +142,7 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
                     <input value={v.preco} onChange={(e) => mudar(i, { preco: e.target.value })} inputMode="decimal" className={styles.input} name={`preco-${i}`} placeholder="sob consulta" autoComplete="off" />
                   </label>
                   <label className={styles.campo}><span className={styles.rot}>Promoção</span>
-                    <input value={v.promo} onChange={(e) => mudar(i, { promo: e.target.value })} inputMode="decimal" className={`${styles.input} ${promoErro(v) ? styles.erroCampo : ""}`} name={`promo-${i}`} placeholder="—" aria-invalid={promoErro(v)} autoComplete="off" />
+                    <CampoPromo value={v.promo} onChange={(promo) => mudar(i, { promo })} preco={v.preco} className={`${styles.input} ${promoErro(v) ? styles.erroCampo : ""}`} rotulo="Promoção" invalido={promoErro(v)} />
                   </label>
                   <div className={styles.campo}><span className={styles.rot}>Estoque</span>
                     <div className={styles.passo}>

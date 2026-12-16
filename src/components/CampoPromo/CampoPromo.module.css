@@ -1,0 +1,6 @@
+.raiz { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.linha { display: flex; min-width: 0; }
+.entrada { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.unidade { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0 0.4rem; border: 1px solid var(--border-strong); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; background: var(--bg); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.unidade:focus-visible { outline: 2px solid var(--gold-fill); outline-offset: -2px; }
+.fica { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }

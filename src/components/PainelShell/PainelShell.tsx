@@ -49,6 +49,7 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
       itens: [
         { href: "/admin/pedidos", rotulo: "Pedidos", icone: "pedidos", badge: aConferir + aEnviar },
         { href: "/admin/vendas", rotulo: "Relatório de vendas", icone: "vendas" },
+        { href: "/admin/cupons", rotulo: "Cupons", icone: "cupom" },
       ],
     },
     {

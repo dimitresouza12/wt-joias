@@ -95,14 +95,14 @@ export const variacao = (atual: number, anterior: number): number | null => (ant
 /** Vendas confirmadas no período (para a página de vendas e a exportação CSV). */
 export type LinhaVenda = {
   id: string; numero: number; pagoEm: string; nome: string; email: string; metodo: string; parcelas: number; entrega: string;
-  cidade: string | null; uf: string | null; subtotal: number; frete: number; total: number; status: string; itens: string;
+  cidade: string | null; uf: string | null; subtotal: number; desconto: number; cupom: string | null; frete: number; total: number; status: string; itens: string;
 };
 
 export async function getVendas(dias: number): Promise<LinhaVenda[]> {
   const n = [7, 30, 90, 365].includes(dias) ? dias : 30;
   return q<LinhaVenda>(
     `select p.id, p.numero, p.pago_em as "pagoEm", p.comprador_nome as nome, p.comprador_email as email, p.metodo, p.parcelas, p.entrega_tipo as entrega,
-       p.end_cidade as cidade, p.end_uf as uf, p.subtotal_centavos as subtotal, p.frete_centavos as frete, p.total_centavos as total, p.status,
+       p.end_cidade as cidade, p.end_uf as uf, p.subtotal_centavos as subtotal, p.desconto_centavos as desconto, p.cupom_codigo as cupom, p.frete_centavos as frete, p.total_centavos as total, p.status,
        (select string_agg(i.quantidade || 'x ' || i.produto_nome || ' (' || i.variacao_rotulo || ')', '; ' order by i.produto_nome)
           from pedido_itens i where i.pedido_id = p.id) as itens
      from pedidos p where p.status in ${VENDIDOS} and p.pago_em is not null and (p.pago_em at time zone '${TZ}')::date >= (now() at time zone '${TZ}')::date - ($1::int - 1)

@@ -19,10 +19,10 @@ export async function GET(req: Request) {
   if (!(await adminOuNull())) return new Response("Não autorizado", { status: 401 });
   const dias = Number(new URL(req.url).searchParams.get("p"));
   const vendas = await getVendas(dias);
-  const cab = ["Pedido", "Pago em", "Cliente", "E-mail", "Forma de pagamento", "Parcelas", "Entrega", "Cidade", "UF", "Itens", "Subtotal (R$)", "Frete (R$)", "Total (R$)", "Situação"];
+  const cab = ["Pedido", "Pago em", "Cliente", "E-mail", "Forma de pagamento", "Parcelas", "Entrega", "Cidade", "UF", "Itens", "Subtotal (R$)", "Frete (R$)", "Total (R$)", "Situação", "Cupom", "Desconto (R$)"];
   const linhas = vendas.map((v) => [
     `#${v.numero}`, quando(v.pagoEm), v.nome, v.email, v.metodo === "pix" ? "Pix" : "Cartão", v.parcelas, v.entrega === "retirada" ? "Retirada" : v.entrega === "local" ? "Entrega local" : "Envio",
-    v.cidade ?? "", v.uf ?? "", v.itens ?? "", reais(v.subtotal), reais(v.frete), reais(v.total), ROTULO_STATUS[v.status as Status] ?? v.status,
+    v.cidade ?? "", v.uf ?? "", v.itens ?? "", reais(v.subtotal), reais(v.frete), reais(v.total), ROTULO_STATUS[v.status as Status] ?? v.status, v.cupom ?? "", reais(v.desconto),
   ]);
   const csv = "﻿" + [cab, ...linhas].map((l) => l.map(celula).join(";")).join("\r\n") + "\r\n";
   return new Response(csv, {

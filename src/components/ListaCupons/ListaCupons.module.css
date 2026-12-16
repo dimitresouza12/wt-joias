@@ -1,0 +1,8 @@
+.lista { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.lista li + li { border-top: 1px solid var(--border); }
+.cupom { display: flex; flex-direction: column; gap: 0.2rem; min-height: 44px; padding: 0.85rem 1rem; color: var(--ink); text-decoration: none; }
+.cupom:hover { background: rgba(var(--ink-rgb), 0.03); }
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.topo b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.desconto { font-weight: 600; }
+.cupom small { font-size: 0.82rem; color: var(--muted); }

@@ -18,6 +18,8 @@ export type Config = {
   retirada_ativa: boolean;
   retirada_endereco: string;
   prazo_pedido_horas: number;          // Pix sem pagamento expira depois disso
+  pix_automatico: boolean;             // Pix pelo Mercado Pago: confirma sozinho
+  pix_expira_minutos: number;          // validade do QR Code automático (mínimo do Mercado Pago: 30)
   cartao_ativo: boolean;
   parcelas_max: number;
   parcelas_sem_juros: number;          // anunciado na loja; 1 = não anunciar. Tem que ser igual ao do Mercado Pago
@@ -45,6 +47,8 @@ export const CONFIG_PADRAO: Config = {
   retirada_ativa: true,
   retirada_endereco: "",
   prazo_pedido_horas: 24,
+  pix_automatico: false,
+  pix_expira_minutos: 30,
   cartao_ativo: true,
   parcelas_max: 12,
   parcelas_sem_juros: 1,

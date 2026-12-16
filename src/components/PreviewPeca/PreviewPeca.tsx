@@ -5,7 +5,7 @@ import Image from "next/image";
 import Preco from "@/components/Preco/Preco";
 import IconeWhats from "@/components/IconeWhats/IconeWhats";
 import Icone from "@/components/Icone/Icone";
-import { brl, parseReais } from "@/lib/util";
+import { brl, parseReais, parsePromo } from "@/lib/util";
 import styles from "./PreviewPeca.module.css";
 
 export type PreviewVariacao = { rotulo: string; preco: string; promo: string; estoque: number; ativo: boolean };
@@ -26,7 +26,7 @@ function resolver(d: PreviewDados) {
     .filter((v) => v.ativo)
     .map((v) => {
       const preco = parseReais(v.preco) ?? 0;
-      const promo = parseReais(v.promo) ?? 0;
+      const promo = parsePromo(v.promo, preco) ?? 0;
       const emPromo = promo > 0 && promo < preco;
       return { rotulo: v.rotulo || "Único", efetivo: emPromo ? promo : preco, original: emPromo ? preco : null, estoque: v.estoque };
     })

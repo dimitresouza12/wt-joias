@@ -14,6 +14,18 @@ export function parseReais(texto: string): number | null {
   return Math.round(n * 100);
 }
 
+/** Promoção preenchida? "%" sozinho é campo vazio. */
+export const temValor = (texto: string) => !!texto.replace("%", "").trim();
+
+/** Promoção em reais ("899,90") ou desconto ("10%") -> preço final em centavos. null se não der para entender. */
+export function parsePromo(texto: string, precoCentavos: number | null): number | null {
+  if (!texto.includes("%")) return parseReais(texto);
+  const m = /^\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*%\s*$/.exec(texto);
+  if (!m || !precoCentavos) return null;
+  const pct = Number(m[1].replace(",", "."));
+  return pct > 0 ? Math.round(precoCentavos * (1 - pct / 100)) : null;
+}
+
 export const soDigitos = (s: string) => s.replace(/\D/g, "");
 
 export function cpfValido(valor: string): boolean {

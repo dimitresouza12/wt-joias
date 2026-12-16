@@ -13,7 +13,7 @@ import styles from "./PedidoPagamento.module.css";
 
 type Resposta = {
   pedido: PedidoPublico;
-  pix: { payload: string; qr: string } | null;
+  pix: { payload: string; qr: string; automatico: boolean } | null;
   pagamento: { pix: boolean; cartao: { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number; semJuros: number } | null } | null;
 };
 
@@ -139,7 +139,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
               <li>Abra o app do seu banco e escolha <b>Pix</b>.</li>
               <li>Leia o QR Code ou use o <b>Pix copia e cola</b>.</li>
               <li>Confira o valor de <b>{brl(p.totalCentavos)}</b> e pague.</li>
-              <li>Volte aqui e toque em <b>“Já paguei”</b>.</li>
+              <li>{r.pix.automatico ? "Pronto. Esta página confirma sozinha em poucos segundos." : <>Volte aqui e toque em <b>“Já paguei”</b>.</>}</li>
             </ol>
           </div>
           <div className={styles.codigo}>
@@ -148,7 +148,9 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
           </div>
           {p.expiraEm && p.status === "aguardando_pagamento" && <p className={styles.nota}>Reservamos as suas peças até {quando(p.expiraEm)}.</p>}
 
-          {p.status === "aguardando_pagamento" ? (
+          {r.pix.automatico ? (
+            <p className={styles.ok} role="status">Aguardando o pagamento…</p>
+          ) : p.status === "aguardando_pagamento" ? (
             <div className={styles.ja}>
               <label className={styles.arq}>
                 <span>Comprovante (opcional)</span>
@@ -161,6 +163,13 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
             <p className={styles.ok} role="status">Recebemos o seu aviso{p.comprovante ? " e o comprovante" : ""}. Assim que o Pix for conferido, você recebe um e-mail. Esta página atualiza sozinha.</p>
           )}
           {r.pagamento?.cartao && p.status === "aguardando_pagamento" && <button type="button" className={styles.trocar} onClick={() => trocarMetodo("cartao")}>Prefiro pagar no cartão</button>}
+        </section>
+      )}
+
+      {pendente && p.metodo === "pix" && !r.pix && (
+        <section className={styles.bloco} data-entra>
+          <h2 className={styles.h2}>Pague com Pix</h2>
+          <p role="status">Estamos gerando o seu QR Code. Esta página atualiza sozinha; se demorar, fale com a gente no WhatsApp.</p>
         </section>
       )}
 
@@ -215,6 +224,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         </ul>
         <dl className={styles.totais}>
           <div><dt>Subtotal</dt><dd>{brl(p.subtotalCentavos)}</dd></div>
+          {p.descontoCentavos > 0 && <div><dt>Cupom {p.cupom}</dt><dd>−{brl(p.descontoCentavos)}</dd></div>}
           <div><dt>{p.entregaTipo === "retirada" ? "Retirada" : "Frete"}{p.freteServico && p.entregaTipo !== "retirada" ? ` (${p.freteServico})` : ""}</dt><dd>{p.freteCentavos ? brl(p.freteCentavos) : "Grátis"}</dd></div>
           <div className={styles.totalLinha}><dt>Total</dt><dd>{brl(p.totalCentavos)}</dd></div>
         </dl>

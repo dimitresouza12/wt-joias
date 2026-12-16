@@ -1,3 +1,5 @@
+import { mpPronto, pixDisponivel } from "@/lib/mp";
+import ChavePix from "@/components/ChavePix/ChavePix";
 import { salvarConfigAction } from "@/app/admin/acoes";
 import { Ajuste, Bloco, Pagina, css } from "@/components/AdminUI/AdminUI";
 import ConfigPainel, { type AbaConfig } from "@/components/ConfigPainel/ConfigPainel";
@@ -16,20 +18,19 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     {
       id: "pagamentos", titulo: "Pagamentos", icone: "cartao",
       desc: "Como o cliente paga: Pix na sua conta do Inter e cartão de crédito pelo Mercado Pago.",
-      resumo: !c.pix_chave ? "Falta a chave Pix" : modo === "off" ? "Cartão não conectado" : "Pix e cartão prontos", alerta: !c.pix_chave || modo === "off",
+      resumo: !pixDisponivel(c) ? "Falta a chave Pix" : modo === "off" ? "Cartão não conectado" : "Pix e cartão prontos", alerta: !pixDisponivel(c) || modo === "off",
       conteudo: (
         <>
           <Bloco titulo="Pix" desc="A chave que recebe o dinheiro e o nome que o cliente vê ao pagar.">
-            <Ajuste rotulo="Tipo da chave">
-              <select name="pix_tipo" defaultValue={c.pix_tipo} className={css.input}>
-                <option value="telefone">Telefone</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="aleatoria">Aleatória</option>
-              </select>
+            <Ajuste rotulo="Confirmar o Pix sozinho" dica="Pelo Mercado Pago: o pedido vira “pago” sem ninguém conferir. O dinheiro cai na conta do Mercado Pago, que cobra uma taxa por Pix.">
+              <span className={css.check}><input type="checkbox" name="pix_automatico" defaultChecked={c.pix_automatico} /> Ativado</span>
             </Ajuste>
-            <Ajuste rotulo="Chave Pix" dica="A mesma cadastrada no Inter, igual ao app."><input name="pix_chave" defaultValue={c.pix_chave} className={css.input} autoComplete="off" /></Ajuste>
+            <Ajuste rotulo="Validade do QR Code (minutos)" dica="Só no automático. Depois disso o pedido expira. Mínimo de 30."><input name="pix_expira_minutos" type="number" min={30} max={1440} defaultValue={c.pix_expira_minutos} className={css.input} /></Ajuste>
+            {c.pix_automatico && !mpPronto() && nota(true, "O Mercado Pago ainda não foi conectado: por enquanto o Pix segue manual.")}
+            <ChavePix tipo={c.pix_tipo} chave={c.pix_chave} />
             <Ajuste rotulo="Nome no QR Code" dica="Até 25 letras. Aparece para o cliente ao pagar."><input name="pix_nome" defaultValue={c.pix_nome} maxLength={25} className={css.input} /></Ajuste>
             <Ajuste rotulo="Cidade no QR Code" dica="Até 15 letras."><input name="pix_cidade" defaultValue={c.pix_cidade} maxLength={15} className={css.input} /></Ajuste>
-            <Ajuste rotulo="Sua senha" dica="Só para trocar a chave Pix: proteção para o dinheiro cair sempre na conta certa."><input name="senha_confirma" type="password" autoComplete="current-password" className={css.input} /></Ajuste>
-            {nota(false, "Na conta pessoal do Inter, o site não é avisado quando o Pix cai. Confira no app e toque em “Confirmar que o Pix caiu” no pedido.")}
+            {nota(false, "No Pix manual (chave abaixo), o site não é avisado quando o dinheiro cai: confira no app do banco e toque em “Confirmar que o Pix caiu” no pedido.")}
           </Bloco>
 
           <Bloco titulo="Cartão de crédito" desc="Venda no cartão direto no site. O número do cartão nunca passa pelo nosso servidor.">

@@ -95,9 +95,9 @@ try {
   await ap.getByPlaceholder("129,90").nth(1).fill("170,00");
   await ap.getByPlaceholder("—").nth(1).fill("150,00");
   await ap.locator('input[type="number"]').nth(2).fill("2");
-  await ap.click('button:has-text("+ Adicionar especificação")');
-  await ap.getByPlaceholder("Largura").fill("Largura");
-  await ap.getByPlaceholder("4 mm").fill("4 mm");
+  await ap.click('button:has-text("Outra especificação")');
+  await ap.locator('input[name="espec-rotulo-0"]').fill("Largura");
+  await ap.locator('input[name="espec-valor-0"]').fill("4 mm");
   await print(ap, "admin-produto-novo");
   await ap.click('button:has-text("Salvar e publicar na loja")');
   await esperarOk(ap);
@@ -130,7 +130,8 @@ try {
   await card.scrollIntoViewIfNeeded();
   await p.waitForTimeout(1500);
   ok(await card.count() > 0, "a peça com preço aparece no catálogo");
-  ok(await p.getByText("a partir de").first().isVisible(), "card mostra “a partir de” (duas variações)");
+  // As duas variações saem por R$ 150,00 (170 em promoção), então não há "a partir de".
+  ok(await p.getByText("a partir de").count() === 0 && await p.getByText(/R\$\s150,00/).first().isVisible(), "mesmo preço nas variações: mostra R$ 150,00 sem “a partir de”");
   await print(p, "loja-card");
   await card.click({ force: true });
   await p.getByRole("dialog", { name: NOME }).waitFor({ timeout: 15000 });
@@ -199,7 +200,10 @@ try {
   const mails = await sql("select assunto from emails_saida order by id desc limit 6");
   ok(mails.some((m) => /recebido/.test(m.assunto)) && mails.some((m) => /Pagamento confirmado/.test(m.assunto)), "e-mails de pedido recebido e pagamento confirmado na caixa de saída");
   await ap.goto(PAINEL + "/admin", { waitUntil: "load" });
-  ok(/R\$\s?300,00/.test(await ap.locator("main").innerText()), "dashboard mostra o faturamento de R$ 300,00 depois da venda");
+  await ap.locator("main").getByText(/R\$\s?300,00/).first().waitFor({ timeout: 20000 }).catch(() => {}); // a tela chega em partes
+  const painelTexto = await ap.locator("main").innerText();
+  ok(/R\$\s?300,00/.test(painelTexto), "dashboard mostra o faturamento de R$ 300,00 depois da venda");
+  if (!/R\$\s?300,00/.test(painelTexto)) console.log("     na tela:", painelTexto.replace(/\s+/g, " ").slice(0, 300));
   await print(ap, "admin-dashboard");
   const csvRes = await ap.request.get(`${PAINEL}/api/admin/vendas?p=30`);
   const csv = await csvRes.text();

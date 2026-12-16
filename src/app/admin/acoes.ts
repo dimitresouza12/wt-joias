@@ -5,13 +5,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { confirmarSenha, entrar, requireAdmin, sair, trocarSenha } from "@/lib/auth";
-import { CONFIG_PADRAO, salvarConfig } from "@/lib/config";
+import { CONFIG_PADRAO, getConfig, salvarConfig } from "@/lib/config";
 import { q, tx } from "@/lib/db";
 import { aceitarConvite, buscarConvite, cancelarConvite, criarConvite, ehPrincipal, removerAcesso } from "@/lib/convites";
 import { podeTentar } from "@/lib/limite";
 import { apagarFotoProduto } from "@/lib/arquivos";
 import { ErroPedido, mudarStatus, podeIr, salvarRastreio, type Status } from "@/lib/pedidos";
-import { cepValido, emailValido, parseReais, slugify, soDigitos } from "@/lib/util";
+import { cepValido, emailValido, parseReais, slugify, soDigitos, parsePromo, temValor } from "@/lib/util";
 import { normalizarChave, type TipoChave } from "@/lib/pix";
 
 /** Volta para a página com uma mensagem na URL (?ok= ou ?erro=). */
@@ -161,10 +161,15 @@ const Produto = z.object({
   variacoes: z.array(z.object({
     id: z.string().uuid().optional(),
     rotulo: z.string().trim().min(1, "Toda variação precisa de um nome (ex.: 60 cm).").max(40),
-    preco: dinheiroOpc, promo: dinheiroOpc,
+    preco: dinheiroOpc, promo: z.string().max(20),
     estoque: z.coerce.number().int().min(0).max(100000),
     pesoG: z.union([z.literal(""), z.coerce.number().int().min(0).max(5000)]).transform((v) => (v === "" ? null : v)),
     ativo: z.boolean(),
+  }).transform((v, ctx) => {
+    if (!temValor(v.promo)) return { ...v, promo: null };
+    const promo = parsePromo(v.promo, v.preco);
+    if (promo === null) { ctx.addIssue({ code: "custom", message: `Promoção inválida em “${v.rotulo}”. Informe o preço e um desconto menor que 100%.` }); return z.NEVER; }
+    return { ...v, promo };
   })).min(1, "Cadastre pelo menos uma variação (pode ser “Único”).").max(30),
 });
 
@@ -322,10 +327,10 @@ export async function salvarPrecosAction(f: FormData) {
   await tx(async (c) => {
     for (const id of ids) {
       const p = parseReais(texto(f, `preco_${id}`));
-      const pr = parseReais(texto(f, `promo_${id}`));
+      const pr = temValor(texto(f, `promo_${id}`)) ? parsePromo(texto(f, `promo_${id}`), p) : null;
       const e = Math.max(0, Math.min(100000, Math.trunc(Number(f.get(`estoque_${id}`)) || 0)));
       if (texto(f, `preco_${id}`) && p === null) throw new ErroPedido("Há um preço inválido. Use números, como 129,90.");
-      if (texto(f, `promo_${id}`) && pr === null) throw new ErroPedido("Há um preço promocional inválido.");
+      if (temValor(texto(f, `promo_${id}`)) && pr === null) throw new ErroPedido("Há um preço promocional inválido.");
       if (pr != null && (p == null || pr >= p)) throw new ErroPedido("O preço promocional precisa ser menor que o preço normal.");
       const r = await c.query(
         `update variacoes set preco_centavos=$2, preco_promo_centavos=$3, estoque=$4 where id=$1
@@ -362,9 +367,9 @@ export async function salvarProdutoRapidoAction(entrada: unknown): Promise<{ ok:
       const saida: string[] = [];
       for (const v of d.variacoes) {
         const p = v.preco.trim() ? parseReais(v.preco) : null;
-        const pr = v.promo.trim() ? parseReais(v.promo) : null;
+        const pr = temValor(v.promo) ? parsePromo(v.promo, p) : null;
         if (v.preco.trim() && p === null) throw new ErroPedido(`Preço inválido em “${v.rotulo}”. Use números, como 129,90.`);
-        if (v.promo.trim() && pr === null) throw new ErroPedido(`Promoção inválida em “${v.rotulo}”.`);
+        if (temValor(v.promo) && pr === null) throw new ErroPedido(`Promoção inválida em “${v.rotulo}”.`);
         if (pr != null && pr > 0 && (p == null || pr >= p)) throw new ErroPedido(`Em “${v.rotulo}” a promoção precisa ser menor que o preço.`);
         if (v.id) {
           const u = await c.query(
@@ -397,12 +402,13 @@ export async function salvarConfigAction(f: FormData) {
   const a = await requireAdmin();
   const aba = String(f.get("aba") ?? "");
   const rota = `/admin/config?aba=${["pagamentos", "envio", "loja", "vendedor"].includes(aba) ? aba : "pagamentos"}`;
-  const antes = await q<{ valor: unknown }>("select valor from config where chave = 'pix_chave'");
+  const antes = await getConfig();
   const tipo = texto(f, "pix_tipo") as TipoChave;
   if (!["telefone", "cpf", "cnpj", "email", "aleatoria"].includes(tipo)) voltar(rota, "erro", "Tipo de chave Pix inválido.");
   const chaveNova = texto(f, "pix_chave");
   // A chave Pix decide para onde vai o dinheiro: trocar exige a senha de novo.
-  if (chaveNova !== String(antes[0]?.valor ?? "") && antes[0]) {
+  // Vale também no primeiro cadastro, e trocar só o tipo muda a chave (um CPF lido como telefone paga outra pessoa).
+  if (chaveNova !== antes.pix_chave || (chaveNova && tipo !== antes.pix_tipo)) {
     if (!(await confirmarSenha(a.id, String(f.get("senha_confirma") ?? "")))) voltar(rota, "erro", "Para trocar a chave Pix, digite a sua senha no campo indicado.");
   }
   if (chaveNova && !normalizarChave(chaveNova, tipo).replace("+", "")) voltar(rota, "erro", "Chave Pix inválida.");
@@ -427,6 +433,8 @@ export async function salvarConfigAction(f: FormData) {
     retirada_ativa: f.get("retirada_ativa") === "on",
     retirada_endereco: texto(f, "retirada_endereco").slice(0, 200),
     prazo_pedido_horas: num("prazo_pedido_horas", 1, 168, 24),
+    pix_automatico: f.get("pix_automatico") === "on",
+    pix_expira_minutos: num("pix_expira_minutos", 30, 1440, 30),
     cartao_ativo: f.get("cartao_ativo") === "on",
     parcelas_max: num("parcelas_max", 1, 12, 12),
     parcelas_sem_juros: num("parcelas_sem_juros", 1, 12, 1),

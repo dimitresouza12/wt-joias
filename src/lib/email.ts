@@ -40,26 +40,26 @@ ${botao ? `<p style="margin:24px 0"><a href="${botao.url}" style="background:#c9
 
 export type ResumoPedido = {
   numero: number; codigo: string; nome: string; email: string; totalCentavos: number; subtotalCentavos: number; freteCentavos: number;
-  metodo: "pix" | "cartao"; entrega: string; itens: { nome: string; rotulo: string; quantidade: number; precoCentavos: number }[];
+  metodo: "pix" | "cartao"; descontoCentavos?: number; pixAutomatico?: boolean; entrega: string; itens: { nome: string; rotulo: string; quantidade: number; precoCentavos: number }[];
   rastreio?: string | null;
 };
 
 const linhasItens = (p: ResumoPedido) => p.itens.map((i) => `${i.quantidade}x ${i.nome} (${i.rotulo}) · ${brl(i.precoCentavos * i.quantidade)}`).join("\n");
 const htmlItens = (p: ResumoPedido) => `<ul style="padding-left:18px;font-size:14px;line-height:1.6">${p.itens.map((i) => `<li>${i.quantidade}x ${esc(i.nome)} (${esc(i.rotulo)}) · <b>${brl(i.precoCentavos * i.quantidade)}</b></li>`).join("")}</ul>
-<p style="font-size:14px">Frete: <b>${p.freteCentavos ? brl(p.freteCentavos) : "grátis"}</b> · Total: <b>${brl(p.totalCentavos)}</b></p>`;
+<p style="font-size:14px">${p.descontoCentavos ? `Desconto do cupom: <b>−${brl(p.descontoCentavos)}</b> · ` : ""}Frete: <b>${p.freteCentavos ? brl(p.freteCentavos) : "grátis"}</b> · Total: <b>${brl(p.totalCentavos)}</b></p>`;
 
 export const linkPedido = (codigo: string) => `${site()}/pedido/${codigo}`;
 
 export const emailPedidoRecebido = (p: ResumoPedido): Omit<Email, "para"> => ({
   assunto: `Pedido #${p.numero} recebido · WT Joias`,
-  texto: `Olá, ${p.nome}!\n\nRecebemos o seu pedido #${p.numero}.\n\n${linhasItens(p)}\n\nFrete: ${p.freteCentavos ? brl(p.freteCentavos) : "grátis"}\nTotal: ${brl(p.totalCentavos)}\n\n${p.metodo === "pix" ? "Pague com o Pix e depois toque em 'Já paguei' na página do pedido.\n" : ""}Acompanhe aqui: ${linkPedido(p.codigo)}\n`,
-  html: caixa(`Pedido #${p.numero} recebido`, `<p style="font-size:15px;line-height:1.55">Olá, ${esc(p.nome)}! Recebemos o seu pedido.</p>${htmlItens(p)}${p.metodo === "pix" ? `<p style="font-size:14px">Pague com o <b>Pix</b> e depois toque em <b>“Já paguei”</b> na página do pedido.</p>` : ""}`, { texto: "Ver meu pedido", url: linkPedido(p.codigo) }),
+  texto: `Olá, ${p.nome}!\n\nRecebemos o seu pedido #${p.numero}.\n\n${linhasItens(p)}\n\n${p.descontoCentavos ? `Desconto do cupom: −${brl(p.descontoCentavos)}\n` : ""}Frete: ${p.freteCentavos ? brl(p.freteCentavos) : "grátis"}\nTotal: ${brl(p.totalCentavos)}\n\n${p.metodo !== "pix" ? "" : p.pixAutomatico ? "Pague com o Pix na página do pedido: a confirmação é automática.\n" : "Pague com o Pix e depois toque em 'Já paguei' na página do pedido.\n"}Acompanhe aqui: ${linkPedido(p.codigo)}\n`,
+  html: caixa(`Pedido #${p.numero} recebido`, `<p style="font-size:15px;line-height:1.55">Olá, ${esc(p.nome)}! Recebemos o seu pedido.</p>${htmlItens(p)}${p.metodo !== "pix" ? "" : p.pixAutomatico ? `<p style="font-size:14px">Pague com o <b>Pix</b> na página do pedido: a confirmação é automática.</p>` : `<p style="font-size:14px">Pague com o <b>Pix</b> e depois toque em <b>“Já paguei”</b> na página do pedido.</p>`}`, { texto: "Ver meu pedido", url: linkPedido(p.codigo) }),
 });
 
 export const emailNovoPedidoLojista = (p: ResumoPedido, adminUrl: string): Omit<Email, "para"> => ({
   assunto: `Novo pedido #${p.numero} · ${brl(p.totalCentavos)}`,
   texto: `Novo pedido #${p.numero} de ${p.nome}.\n\n${linhasItens(p)}\n\nEntrega: ${p.entrega}\nTotal: ${brl(p.totalCentavos)} (${p.metodo === "pix" ? "Pix" : "cartão"})\n\nAbra o painel: ${adminUrl}\n`,
-  html: caixa(`Novo pedido #${p.numero}`, `<p style="font-size:15px">${esc(p.nome)} · ${p.metodo === "pix" ? "Pix" : "cartão"}</p>${htmlItens(p)}<p style="font-size:14px">Entrega: ${esc(p.entrega)}</p>${p.metodo === "pix" ? `<p style="font-size:13px;color:#6a5f45">Confira o Pix no extrato do Inter antes de confirmar.</p>` : ""}`, { texto: "Abrir no painel", url: adminUrl }),
+  html: caixa(`Novo pedido #${p.numero}`, `<p style="font-size:15px">${esc(p.nome)} · ${p.metodo === "pix" ? "Pix" : "cartão"}</p>${htmlItens(p)}<p style="font-size:14px">Entrega: ${esc(p.entrega)}</p>${p.metodo === "pix" && !p.pixAutomatico ? `<p style="font-size:13px;color:#6a5f45">Confira o Pix no extrato do banco antes de confirmar.</p>` : ""}`, { texto: "Abrir no painel", url: adminUrl }),
 });
 
 export const emailPagamentoConfirmado = (p: ResumoPedido): Omit<Email, "para"> => ({

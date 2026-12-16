@@ -45,6 +45,9 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
   const [enviando, setEnviando] = useState(false);
   const [cartaoPronto, setCartaoPronto] = useState(false);
   const [aberto, setAberto] = useState(false); // resumo no celular
+  const [cupomTexto, setCupomTexto] = useState("");
+  const [cupomPedido, setCupomPedido] = useState(""); // código que o cliente mandou aplicar
+  const [cupomRes, setCupomRes] = useState<{ chave: string; descontoCentavos: number; codigo: string; erro: string }>({ chave: "", descontoCentavos: 0, codigo: "", erro: "" });
 
   useGSAP(() => {
     gsap.fromTo(raiz.current?.querySelectorAll("[data-entra]") ?? [], { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: "power3.out" });
@@ -92,7 +95,26 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
 
   const indisponiveis = sacola.filter((l) => verificadas[l.variacaoId] && !verificadas[l.variacaoId].disponivel);
   const frete = tipo === "retirada" ? 0 : opcao?.precoCentavos ?? 0;
-  const total = sacolaTotalCentavos + frete;
+  // Cupom: conferido no servidor, e de novo sempre que a sacola muda.
+  const chaveCupom = cupomPedido && itens ? `${cupomPedido}|${itens}` : "";
+  useEffect(() => {
+    if (!chaveCupom) return;
+    let ativo = true;
+    const [codigo, lista] = chaveCupom.split("|");
+    const linhas = lista.split(",").map((x) => { const [variacaoId, q] = x.split(":"); return { variacaoId, quantidade: Number(q) }; });
+    const fim = (descontoCentavos: number, nome: string, erro: string) => { if (ativo) setCupomRes({ chave: chaveCupom, descontoCentavos, codigo: nome, erro }); };
+    fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ linhas, codigo }) })
+      .then(async (r) => { const j = await r.json(); if (r.ok) fim(j.descontoCentavos, j.codigo, ""); else fim(0, "", j.erro ?? "Não foi possível conferir o cupom."); })
+      .catch(() => fim(0, "", "Sem conexão para conferir o cupom."));
+    return () => { ativo = false; };
+  }, [chaveCupom]);
+  const cupomAtual = chaveCupom && cupomRes.chave === chaveCupom ? cupomRes : null;
+  const cupom = cupomAtual && !cupomAtual.erro ? cupomAtual : null;
+  const conferindoCupom = !!chaveCupom && !cupomAtual;
+  const aplicarCupom = () => setCupomPedido(cupomTexto.trim().toUpperCase());
+  const tirarCupom = () => { setCupomPedido(""); setCupomTexto(""); setErroGeral(""); };
+
+  const total = sacolaTotalCentavos - (cupom?.descontoCentavos ?? 0) + frete;
   const cheio = sacola.reduce((s, l) => s + (l.precoCheioCentavos ?? l.precoCentavos) * l.quantidade, 0);
   const desconto = cheio - sacolaTotalCentavos;
   const parc = cartao ? parcelaSemJuros(total, cartao.semJuros) : null;
@@ -154,6 +176,7 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
           comprador: { nome: dados.nome, cpf: dados.cpf, email: dados.email, whatsapp: dados.whatsapp },
           entrega: tipo === "retirada" ? { freteId: "retirada" } : { freteId: opcao!.id, endereco: { ...end, cep } },
           metodo,
+          cupom: cupom?.codigo,
         }),
       });
       const j = await r.json();
@@ -233,6 +256,7 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
           <dl className={styles.totais}>
             <div><dt>Subtotal</dt><dd>{brl(cheio)}</dd></div>
             {desconto > 0 && <div className={styles.desconto}><dt>Descontos</dt><dd>−{brl(desconto)}</dd></div>}
+            {cupom && <div className={styles.desconto}><dt>Cupom {cupom.codigo}</dt><dd>−{brl(cupom.descontoCentavos)}</dd></div>}
             <div><dt>Frete</dt><dd>{tipo === "retirada" ? "Grátis" : opcao ? (opcao.precoCentavos ? brl(opcao.precoCentavos) : "Grátis") : "Informe o CEP"}</dd></div>
             <div className={styles.totalLinha}><dt>Total</dt><dd>{brl(total)}</dd></div>
             {parc && <p className={styles.parcela}>ou {parc.n}x de {brl(parc.centavos)} sem juros no cartão</p>}
@@ -318,6 +342,24 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
             )}
           </section>
         )}
+
+        <section className={styles.bloco} data-entra>
+          <h2 className={styles.h2}>Cupom de desconto</h2>
+          {cupom ? (
+            <p className={styles.cupomOk} role="status">
+              <span><b>{cupom.codigo}</b> aplicado: −{brl(cupom.descontoCentavos)}</span>
+              <button type="button" className={styles.cupomTirar} onClick={tirarCupom}>Remover</button>
+            </p>
+          ) : (
+            <div className={styles.cupom}>
+              <input className={styles.input} value={cupomTexto} onChange={(e) => { setCupomTexto(e.target.value.toUpperCase()); setCupomPedido(""); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); aplicarCupom(); } }}
+                maxLength={30} placeholder="Tem um código?" aria-label="Código do cupom" autoComplete="off" autoCapitalize="characters" />
+              <button type="button" className={styles.cupomBotao} onClick={aplicarCupom} disabled={!cupomTexto.trim() || conferindoCupom}>{conferindoCupom ? "Conferindo…" : "Aplicar"}</button>
+            </div>
+          )}
+          {cupomAtual?.erro && <small className={styles.erro} role="alert">{cupomAtual.erro}</small>}
+        </section>
 
         <section className={styles.bloco} data-entra>
           <h2 className={styles.h2}>Pagamento</h2>

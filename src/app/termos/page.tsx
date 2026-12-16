@@ -28,7 +28,7 @@ export default function Page() {
           <ul>
             <li>
               <b>Pix:</b> você paga com o QR Code ou o copia e cola e avisa no site. Conferimos o pagamento e confirmamos o pedido,
-              o que pode levar algumas horas. O pedido não pago em 24 horas expira e as peças voltam ao estoque.
+              o que pode levar algumas horas. O pedido não pago no prazo mostrado na tela de pagamento expira e as peças voltam ao estoque.
             </li>
             <li>
               <b>Cartão de crédito:</b> até 12x, processado pelo Mercado Pago. Eventuais juros do parcelamento são informados

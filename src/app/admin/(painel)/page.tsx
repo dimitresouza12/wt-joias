@@ -8,6 +8,7 @@ import { Selo, css as ui, tomStatus, dataHora } from "@/components/AdminUI/Admin
 import { getConfig } from "@/lib/config";
 import { getDashboard, variacao } from "@/lib/dashboard";
 import { ROTULO_STATUS, expirarPedidos, type Status } from "@/lib/pedidos";
+import { pixDisponivel } from "@/lib/mp";
 import { brl } from "@/lib/util";
 import styles from "./dashboard.module.css";
 
@@ -22,7 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const hoje = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Fortaleza" }).format(new Date());
 
   const pendencias: { texto: string; href: string }[] = [];
-  if (!cfg.pix_chave) pendencias.push({ texto: "Cadastre a chave Pix para receber pagamentos.", href: "/admin/config" });
+  if (!pixDisponivel(cfg)) pendencias.push({ texto: "Cadastre a chave Pix para receber pagamentos.", href: "/admin/config" });
   if (!cfg.cep_origem) pendencias.push({ texto: "Informe o CEP de onde você envia para o frete funcionar.", href: "/admin/config" });
   if (d.semPreco > 0) pendencias.push({ texto: `${d.semPreco} ${d.semPreco === 1 ? "produto está" : "produtos estão"} sem preço (aparecem como “sob consulta”).`, href: "/admin/precos?so=sem_preco" });
 

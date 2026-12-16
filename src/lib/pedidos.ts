@@ -2,7 +2,10 @@ import crypto from "node:crypto";
 import type { PoolClient } from "pg";
 import { q, tx } from "./db";
 import { getConfig, type Config } from "./config";
+import { podeTentar } from "./limite";
 import { cotarFrete, opcoesLocais, type OpcaoFrete } from "./frete";
+import { aplicarCupom } from "./cupons";
+import { consultarPagamento, pixAutomatico, pixDisponivel } from "./mp";
 import { emailEnviado, emailNovoPedidoLojista, emailPagamentoConfirmado, emailPedidoRecebido, enviarEmail, type ResumoPedido } from "./email";
 import { cepValido, cpfValido, emailValido, soDigitos, whatsappValido } from "./util";
 
@@ -49,7 +52,7 @@ export async function evento(c: PoolClient | null, pedidoId: string, quem: strin
 
 export type LinhaCarrinho = { variacaoId: string; quantidade: number };
 export type ItemCalculado = {
-  variacaoId: string; produtoNome: string; rotulo: string; fotoUrl: string | null; precoCentavos: number; quantidade: number; pesoG: number;
+  variacaoId: string; produtoId: string; produtoNome: string; rotulo: string; fotoUrl: string | null; precoCentavos: number; quantidade: number; pesoG: number;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,13 +72,13 @@ export function validarLinhas(linhas: unknown): LinhaCarrinho[] {
 }
 
 type LinhaVar = {
-  id: string; rotulo: string; preco_centavos: number | null; preco_promo_centavos: number | null; estoque: number; peso_g: number | null;
+  id: string; produto_id: string; rotulo: string; preco_centavos: number | null; preco_promo_centavos: number | null; estoque: number; peso_g: number | null;
   ativo: boolean; produto_nome: string; produto_ativo: boolean; categoria_visivel: boolean; foto: string | null;
 };
 
 /** Lê as variações (com trava de linha dentro da transação, se `c` for passado) e monta os itens com preço do banco. */
 async function carregarItens(linhas: LinhaCarrinho[], c?: PoolClient): Promise<ItemCalculado[]> {
-  const sql = `select v.id, v.rotulo, v.preco_centavos, v.preco_promo_centavos, v.estoque, v.peso_g, v.ativo,
+  const sql = `select v.id, v.produto_id, v.rotulo, v.preco_centavos, v.preco_promo_centavos, v.estoque, v.peso_g, v.ativo,
       p.nome as produto_nome, p.ativo as produto_ativo, ca.visivel as categoria_visivel,
       (select url from produto_fotos f where f.produto_id = p.id order by f.ordem, f.id limit 1) as foto
     from variacoes v join produtos p on p.id = v.produto_id join categorias ca on ca.id = p.categoria_id
@@ -88,7 +91,7 @@ async function carregarItens(linhas: LinhaCarrinho[], c?: PoolClient): Promise<I
     if (!v || !v.ativo || !v.produto_ativo || !v.categoria_visivel || !v.preco_centavos) throw new ErroPedido("Uma das peças não está mais disponível. Atualize o carrinho.", 409);
     if (v.estoque < l.quantidade) throw new ErroPedido(v.estoque <= 0 ? `“${v.produto_nome}” esgotou.` : `Só temos ${v.estoque} de “${v.produto_nome}” (${v.rotulo}).`, 409);
     const promo = v.preco_promo_centavos && v.preco_promo_centavos < v.preco_centavos ? v.preco_promo_centavos : null;
-    return { variacaoId: v.id, produtoNome: v.produto_nome, rotulo: v.rotulo, fotoUrl: v.foto, precoCentavos: promo ?? v.preco_centavos, quantidade: l.quantidade, pesoG: v.peso_g ?? 0 };
+    return { variacaoId: v.id, produtoId: v.produto_id, produtoNome: v.produto_nome, rotulo: v.rotulo, fotoUrl: v.foto, precoCentavos: promo ?? v.preco_centavos, quantidade: l.quantidade, pesoG: v.peso_g ?? 0 };
   });
 }
 
@@ -141,6 +144,7 @@ export type EntradaPedido = {
     endereco?: { cep: string; logradouro: string; numero: string; complemento?: string; bairro: string; cidade: string; uf: string };
   };
   metodo: "pix" | "cartao";
+  cupom?: string;
   ip: string;
 };
 
@@ -160,7 +164,7 @@ export async function criarPedido(e: EntradaPedido) {
   const linhas = validarLinhas(e.linhas);
   const comprador = validarComprador(e.comprador);
   if (e.metodo !== "pix" && e.metodo !== "cartao") throw new ErroPedido("Forma de pagamento inválida.");
-  if (e.metodo === "pix" && !cfg.pix_chave) throw new ErroPedido("O Pix ainda não está configurado. Fale com a gente pelo WhatsApp.", 503);
+  if (e.metodo === "pix" && !pixDisponivel(cfg)) throw new ErroPedido("O Pix ainda não está configurado. Fale com a gente pelo WhatsApp.", 503);
 
   // Frete: refeito aqui com os dados do banco; o que o navegador mostrou não vale.
   const previa = await carregarItens(linhas);
@@ -180,7 +184,8 @@ export async function criarPedido(e: EntradaPedido) {
   if (!opcao) throw new ErroPedido("A opção de frete escolhida não está mais disponível. Escolha de novo.", 409);
 
   const codigo = novoCodigo();
-  const expira = new Date(Date.now() + cfg.prazo_pedido_horas * 3600_000);
+  const validadeMs = e.metodo === "pix" && pixAutomatico(cfg) ? Math.max(30, cfg.pix_expira_minutos) * 60_000 : cfg.prazo_pedido_horas * 3600_000;
+  const expira = new Date(Date.now() + validadeMs);
 
   const pedido = await tx(async (c) => {
     const itens = await carregarItens(linhas, c); // trava as linhas e confere estoque
@@ -189,28 +194,35 @@ export async function criarPedido(e: EntradaPedido) {
       if (!r.rowCount) throw new ErroPedido(`“${i.produtoNome}” esgotou.`, 409);
     }
     const sub = itens.reduce((s, i) => s + i.precoCentavos * i.quantidade, 0);
-    const total = sub + opcao!.precoCentavos;
+    let cupom: { id: string; codigo: string; descontoCentavos: number } | null = null;
+    if (e.cupom?.trim()) {
+      const r = await aplicarCupom(e.cupom, itens, c);
+      if ("erro" in r) throw new ErroPedido(r.erro, 409);
+      cupom = r;
+    }
+    const desconto = cupom?.descontoCentavos ?? 0;
+    const total = sub - desconto + opcao!.precoCentavos;
     const { rows: [p] } = await c.query(
       `insert into pedidos (codigo, metodo, comprador_nome, comprador_cpf, comprador_email, comprador_whatsapp, entrega_tipo,
         end_cep, end_logradouro, end_numero, end_complemento, end_bairro, end_cidade, end_uf,
-        frete_servico, frete_prazo_dias, frete_centavos, subtotal_centavos, total_centavos, expira_em, ip)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) returning id, numero`,
+        frete_servico, frete_prazo_dias, frete_centavos, subtotal_centavos, total_centavos, expira_em, ip, cupom_id, cupom_codigo, desconto_centavos)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) returning id, numero`,
       [codigo, e.metodo, comprador.nome, comprador.cpf, comprador.email, comprador.whatsapp, opcao!.tipo,
         end ? soDigitos(end.cep) : null, end?.logradouro.trim() ?? null, end?.numero.trim() ?? null, end?.complemento?.trim() || null,
         end?.bairro.trim() ?? null, end?.cidade.trim() ?? null, end?.uf.trim().toUpperCase() ?? null,
-        opcao!.nome, opcao!.prazoDias, opcao!.precoCentavos, sub, total, expira, e.ip.slice(0, 64)]);
+        opcao!.nome, opcao!.prazoDias, opcao!.precoCentavos, sub, total, expira, e.ip.slice(0, 64), cupom?.id ?? null, cupom?.codigo ?? null, desconto]);
     for (const i of itens) {
       await c.query(
         "insert into pedido_itens (pedido_id, variacao_id, produto_nome, variacao_rotulo, foto_url, preco_centavos, quantidade, peso_g) values ($1,$2,$3,$4,$5,$6,$7,$8)",
         [p.id, i.variacaoId, i.produtoNome, i.rotulo, i.fotoUrl, i.precoCentavos, i.quantidade, i.pesoG]);
     }
     await evento(c, p.id, "cliente", "criado", `${e.metodo} · ${opcao!.nome}`);
-    return { id: p.id as string, numero: p.numero as number, total, itens, sub };
+    return { id: p.id as string, numero: p.numero as number, total, itens, sub, desconto };
   });
 
   // E-mails depois de gravar: se falharem, o pedido continua valendo.
   const resumo: ResumoPedido = {
-    numero: pedido.numero, codigo, nome: comprador.nome, email: comprador.email, totalCentavos: pedido.total, subtotalCentavos: pedido.sub,
+    numero: pedido.numero, codigo, nome: comprador.nome, email: comprador.email, totalCentavos: pedido.total, subtotalCentavos: pedido.sub, descontoCentavos: pedido.desconto, pixAutomatico: pixAutomatico(cfg),
     freteCentavos: opcao.precoCentavos, metodo: e.metodo,
     entrega: opcao.tipo === "retirada" ? "Retirada na loja" : `${opcao.nome} · ${end?.logradouro}, ${end?.numero} · ${end?.cidade}/${end?.uf}`,
     itens: pedido.itens.map((i) => ({ nome: i.produtoNome, rotulo: i.rotulo, quantidade: i.quantidade, precoCentavos: i.precoCentavos })),
@@ -228,14 +240,14 @@ async function notificarCriacao(r: ResumoPedido, cfg: Config) {
 
 type LinhaPedido = {
   id: string; numero: number; codigo: string; status: Status; metodo: "pix" | "cartao"; comprador_nome: string; comprador_email: string;
-  total_centavos: number; subtotal_centavos: number; frete_centavos: number; entrega_tipo: string; frete_servico: string | null; rastreio: string | null;
+  total_centavos: number; subtotal_centavos: number; desconto_centavos: number; frete_centavos: number; entrega_tipo: string; frete_servico: string | null; rastreio: string | null;
 };
 
 async function resumoDe(c: PoolClient, id: string): Promise<ResumoPedido> {
   const { rows: [p] } = await c.query<LinhaPedido>("select * from pedidos where id = $1", [id]);
   const { rows: itens } = await c.query("select produto_nome, variacao_rotulo, quantidade, preco_centavos from pedido_itens where pedido_id = $1", [id]);
   return {
-    numero: p.numero, codigo: p.codigo, nome: p.comprador_nome, email: p.comprador_email, totalCentavos: p.total_centavos, subtotalCentavos: p.subtotal_centavos,
+    numero: p.numero, codigo: p.codigo, nome: p.comprador_nome, email: p.comprador_email, totalCentavos: p.total_centavos, subtotalCentavos: p.subtotal_centavos, descontoCentavos: p.desconto_centavos,
     freteCentavos: p.frete_centavos, metodo: p.metodo, entrega: p.frete_servico ?? "", rastreio: p.rastreio,
     itens: itens.map((i) => ({ nome: i.produto_nome, rotulo: i.variacao_rotulo, quantidade: i.quantidade, precoCentavos: i.preco_centavos })),
   };
@@ -284,11 +296,51 @@ export async function salvarRastreio(pedidoId: string, rastreio: string, quem: s
   await evento(null, pedidoId, quem, "rastreio", rastreio.trim());
 }
 
+/**
+ * Aplica no pedido o que o Mercado Pago respondeu. Serve ao aviso automático (webhook), à tela do cliente e à expiração,
+ * por isso repetir não muda nada.
+ */
+export async function aplicarPagamentoMp(pg: { status: string; externalReference: string; valorCentavos: number }, mpId: string) {
+  const [p] = await q<{ id: string; status: Status; total_centavos: number }>(
+    "select id, status, total_centavos from pedidos where codigo = $1", [pg.externalReference]);
+  if (!p) return;
+  await q("update pedidos set mp_payment_id = $2, mp_status = $3 where id = $1", [p.id, mpId, pg.status]);
+  if (pg.status !== "approved") return;
+
+  const alertar = async (texto: string) => {
+    const ja = await q("select 1 from pedido_eventos where pedido_id = $1 and tipo = 'alerta' and detalhe = $2", [p.id, texto]);
+    if (!ja.length) await evento(null, p.id, "mercadopago", "alerta", texto);
+  };
+  if (pg.valorCentavos !== p.total_centavos) await alertar(`valor pago ${pg.valorCentavos} difere do pedido ${p.total_centavos}`);
+  else if (p.status === "aguardando_pagamento" || p.status === "pagamento_informado") await mudarStatus(p.id, "pago", "mercadopago");
+  else if (p.status === "expirado" || p.status === "cancelado") await alertar(`pagamento aprovado com o pedido em “${p.status}”: confira no Mercado Pago`);
+}
+
+/** A tela do cliente pergunta ao Mercado Pago se o Pix caiu (no máximo uma vez a cada 8 s por pedido). */
+export async function conferirPixMp(codigo: string) {
+  const [p] = await q<{ pix_mp_id: string | null }>(
+    "select pix_mp_id from pedidos where codigo = $1 and status in ('aguardando_pagamento', 'pagamento_informado')", [codigo]);
+  if (!p?.pix_mp_id || !podeTentar(`mp-pix:${codigo}`, 1, 8_000)) return;
+  const pg = await consultarPagamento(p.pix_mp_id);
+  if (pg?.status === "approved") await aplicarPagamentoMp(pg, p.pix_mp_id);
+}
+
 /** Pix não pago no prazo: expira e devolve o estoque. Roda sempre que alguém cria pedido ou abre o painel. */
 export async function expirarPedidos(): Promise<number> {
+  // Antes de expirar um Pix automático, pergunta ao Mercado Pago: pagamento em cima da hora não pode virar pedido expirado.
+  const vencidos = await q<{ id: string; pix_mp_id: string }>(
+    "select id, pix_mp_id from pedidos where status = 'aguardando_pagamento' and pix_mp_id is not null and expira_em < now() - interval '2 minutes' limit 5");
+  const semPagamento: string[] = [];
+  for (const v of vencidos) {
+    const pg = await consultarPagamento(v.pix_mp_id);
+    if (!pg) continue; // sem resposta: fica para a próxima
+    if (pg.status === "approved") await aplicarPagamentoMp(pg, v.pix_mp_id);
+    else semPagamento.push(v.id);
+  }
   return tx(async (c) => {
     const { rows } = await c.query<{ id: string }>(
-      "select id from pedidos where status = 'aguardando_pagamento' and expira_em is not null and expira_em < now() for update skip locked");
+      `select id from pedidos where status = 'aguardando_pagamento' and expira_em < now()
+         and (pix_mp_id is null or id = any($1::uuid[]) or expira_em < now() - interval '24 hours') for update skip locked`, [semPagamento]);
     for (const r of rows) {
       await c.query("update pedidos set status = 'expirado', atualizado_em = now() where id = $1", [r.id]);
       await devolverEstoque(c, r.id);
@@ -300,9 +352,11 @@ export async function expirarPedidos(): Promise<number> {
 
 /** Cliente avisou que pagou o Pix (com ou sem comprovante). */
 export async function informarPagamento(codigo: string, comprovante: string | null) {
-  const [p] = await q<{ id: string; status: Status; metodo: string }>("select id, status, metodo from pedidos where codigo = $1", [codigo]);
+  const [p] = await q<{ id: string; status: Status; metodo: string; pix_mp_id: string | null }>("select id, status, metodo, pix_mp_id from pedidos where codigo = $1", [codigo]);
   if (!p) throw new ErroPedido("Pedido não encontrado.", 404);
   if (p.metodo !== "pix") throw new ErroPedido("Este pedido não é Pix.");
+  // Aviso manual seguraria o estoque sem prazo; no automático quem confirma é o Mercado Pago.
+  if (p.pix_mp_id) throw new ErroPedido("Este Pix é confirmado sozinho, não precisa avisar.", 409);
   if (p.status !== "aguardando_pagamento" && p.status !== "pagamento_informado") throw new ErroPedido("Este pedido não está aguardando pagamento.", 409);
   if (comprovante) await q("update pedidos set comprovante_chave = $2 where id = $1", [p.id, comprovante]);
   await q("update pedidos set pagamento_informado_em = now() where id = $1", [p.id]);
@@ -314,7 +368,7 @@ export async function informarPagamento(codigo: string, comprovante: string | nu
 
 export type PedidoPublico = {
   numero: number; codigo: string; status: Status; metodo: "pix" | "cartao"; nome: string;
-  totalCentavos: number; subtotalCentavos: number; freteCentavos: number; freteServico: string | null; entregaTipo: string;
+  totalCentavos: number; subtotalCentavos: number; descontoCentavos: number; cupom: string | null; freteCentavos: number; freteServico: string | null; entregaTipo: string;
   cidade: string | null; uf: string | null; rastreio: string | null; expiraEm: string | null; criadoEm: string; comprovante: boolean;
   itens: { nome: string; rotulo: string; quantidade: number; precoCentavos: number; foto: string | null }[];
 };
@@ -327,7 +381,7 @@ export async function getPedidoPublico(codigo: string): Promise<PedidoPublico | 
     "select produto_nome, variacao_rotulo, quantidade, preco_centavos, foto_url from pedido_itens where pedido_id = $1 order by produto_nome", [p.id]);
   return {
     numero: p.numero as number, codigo, status: p.status as Status, metodo: p.metodo as "pix" | "cartao", nome: String(p.comprador_nome).split(" ")[0],
-    totalCentavos: p.total_centavos as number, subtotalCentavos: p.subtotal_centavos as number, freteCentavos: p.frete_centavos as number,
+    totalCentavos: p.total_centavos as number, subtotalCentavos: p.subtotal_centavos as number, descontoCentavos: p.desconto_centavos as number, cupom: p.cupom_codigo as string | null, freteCentavos: p.frete_centavos as number,
     freteServico: p.frete_servico as string | null, entregaTipo: p.entrega_tipo as string, cidade: p.end_cidade as string | null, uf: p.end_uf as string | null,
     rastreio: p.rastreio as string | null, expiraEm: p.expira_em ? new Date(p.expira_em as string).toISOString() : null,
     criadoEm: new Date(p.criado_em as string).toISOString(), comprovante: !!p.comprovante_chave,
