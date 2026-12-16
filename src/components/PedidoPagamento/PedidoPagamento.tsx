@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import CartaoForm from "@/components/CartaoForm/CartaoForm";
+import ContagemPix from "@/components/ContagemPix/ContagemPix";
 import type { PedidoPublico, Status } from "@/lib/pedidos";
 import { brl } from "@/lib/util";
 import styles from "./PedidoPagamento.module.css";
@@ -130,6 +131,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         <section className={styles.bloco} data-entra>
           <h2 className={styles.h2}>Pague com Pix</h2>
           <p className={styles.valor}>{brl(p.totalCentavos)}</p>
+          {p.expiraEm && p.status === "aguardando_pagamento" && <ContagemPix ate={p.expiraEm} onFim={carregar} />}
           <div className={styles.pix}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={r.pix.qr} alt="QR Code do Pix" width={220} height={220} className={styles.qr} />
