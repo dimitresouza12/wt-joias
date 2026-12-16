@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { apagarProdutoAction, salvarProdutoRapidoAction } from "@/app/admin/acoes";
 import ui from "@/components/AdminUI/AdminUI.module.css";
 import Icone from "@/components/Icone/Icone";
@@ -30,7 +29,6 @@ function Preco({ v }: { v: VariacaoLinha }) {
  * rápida (nome, se aparece na loja e, por tamanho, preço, promoção e estoque). Nada vai para a loja antes de salvar.
  */
 export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }) {
-  const router = useRouter();
   const janela = useRef<HTMLDialogElement>(null);
   const lapis = useRef<HTMLButtonElement>(null);
   const ultimo = useRef<HTMLInputElement>(null);
@@ -43,7 +41,6 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
   const [salvando, setSalvando] = useState(false);
   const [apagando, setApagando] = useState(false);
   const [erroLinha, setErroLinha] = useState("");
-  const [, iniciar] = useTransition();
 
   const sujo = nome.trim() !== base.nome.trim() || ativo !== base.ativo || !igual(vars, base.variacoes);
   const tem = base.variacoes.some((v) => (parseReais(v.preco) ?? 0) > 0);
@@ -67,7 +64,6 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
     try {
       const r = await apagarProdutoAction(produto.id);
       if (!r.ok) { setErroLinha(r.erro ?? "Não consegui apagar."); setApagando(false); return; }
-      iniciar(() => router.refresh());
     } catch {
       setErroLinha("Não consegui apagar. Tente de novo.");
       setApagando(false);
@@ -86,7 +82,6 @@ export default function ProdutoLinha({ produto }: { produto: ProdutoLinhaDados }
       setBase({ nome: nome.trim(), ativo, variacoes: novas });
       setAviso("Salvo na loja.");
       fechar();
-      iniciar(() => router.refresh());
     } catch {
       setErro("Não consegui salvar. Tente de novo.");
     } finally {

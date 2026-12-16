@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { trocarCapaAction } from "@/app/admin/acoes";
 import Icone from "@/components/Icone/Icone";
 import { enviarFoto } from "@/lib/imagem-cliente";
@@ -11,10 +10,8 @@ type Props = { produtoId: string; nome: string; foto: string | null; tamanho?: n
 
 /** Miniatura do produto com botão de câmera: tira a foto (ou escolhe da galeria) e ela vira a capa na hora. */
 export default function TrocarFoto({ produtoId, nome, foto, tamanho = 72 }: Props) {
-  const router = useRouter();
   const [estado, setEstado] = useState<"ocioso" | "enviando" | "ok" | "erro">("ocioso");
   const [msg, setMsg] = useState("");
-  const [, iniciar] = useTransition();
 
   async function trocar(arquivo: File | undefined) {
     if (!arquivo) return;
@@ -26,7 +23,6 @@ export default function TrocarFoto({ produtoId, nome, foto, tamanho = 72 }: Prop
       if (!r.ok) throw new Error(r.erro ?? "Não foi possível trocar a foto.");
       setEstado("ok");
       setMsg("Foto trocada! Já está na loja.");
-      iniciar(() => router.refresh());
     } catch (e) {
       setEstado("erro");
       setMsg(e instanceof Error ? e.message : "Falha ao enviar. Tente de novo.");
