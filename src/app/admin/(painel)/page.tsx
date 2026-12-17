@@ -7,7 +7,7 @@ import TopProdutos from "@/components/TopProdutos/TopProdutos";
 import { Selo, css as ui, tomStatus, dataHora } from "@/components/AdminUI/AdminUI";
 import { getConfig } from "@/lib/config";
 import { getDashboard, variacao } from "@/lib/dashboard";
-import { ROTULO_STATUS, expirarPedidos, type Status } from "@/lib/pedidos";
+import { expirarPedidos, rotuloStatus, type Status } from "@/lib/pedidos";
 import { pixDisponivel } from "@/lib/mp";
 import { brl } from "@/lib/util";
 import styles from "./dashboard.module.css";
@@ -122,8 +122,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <ul className={`${ui.lista} ${ui.soCelular}`} aria-label="Últimos pedidos">
             {d.recentes.map((o) => (
               <li key={o.id}>
-                <Link className={ui.cartaoLinha} href={`/admin/pedidos/${o.id}`} aria-label={`Pedido ${o.numero}, ${o.nome}, ${brl(o.total)}, ${ROTULO_STATUS[o.status as Status]}`}>
-                  <span className={ui.cartaoTopo}><b className={ui.cartaoNumero}>#{o.numero}</b><Selo tom={tomStatus(o.status as Status)}>{ROTULO_STATUS[o.status as Status]}</Selo></span>
+                <Link className={ui.cartaoLinha} href={`/admin/pedidos/${o.id}`} aria-label={`Pedido ${o.numero}, ${o.nome}, ${brl(o.total)}, ${rotuloStatus(o.status as Status, o.metodo)}`}>
+                  <span className={ui.cartaoTopo}><b className={ui.cartaoNumero}>#{o.numero}</b><Selo tom={tomStatus(o.status as Status)}>{rotuloStatus(o.status as Status, o.metodo)}</Selo></span>
                   <span className={ui.cartaoCorpo}>
                     <b className={ui.cartaoNome}>{o.nome}</b>
                     <span className={ui.cartaoMeta}><span>{o.metodo === "pix" ? "Pix" : "Cartão"}</span><span>{dataHora(o.criadoEm)}</span></span>
@@ -143,7 +143,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <td>{o.nome}</td>
                     <td><span className={styles.metodo}><Icone nome={o.metodo === "pix" ? "pix" : "cartao"} tamanho={15} /> {o.metodo === "pix" ? "Pix" : "Cartão"}</span></td>
                     <td className={styles.num}>{brl(o.total)}</td>
-                    <td><Selo tom={tomStatus(o.status as Status)}>{ROTULO_STATUS[o.status as Status]}</Selo></td>
+                    <td><Selo tom={tomStatus(o.status as Status)}>{rotuloStatus(o.status as Status, o.metodo)}</Selo></td>
                     <td>{dataHora(o.criadoEm)}</td>
                   </tr>
                 ))}

@@ -69,6 +69,8 @@ export type ResultadoCartao = {
   paymentId?: string;
   detalhe?: string;
   mensagem: string;
+  /** Não dá para saber se cobrou (rede caiu, erro do lado deles): o pedido não pode aceitar outra tentativa já. */
+  incerto?: boolean;
 };
 
 const MENSAGENS: Record<string, string> = {
@@ -145,10 +147,11 @@ export async function cobrarCartao(p: {
       return { status: "recusado", paymentId: id, detalhe, mensagem: MENSAGENS[detalhe ?? ""] ?? "Pagamento recusado. Use outro cartão ou pague no Pix." };
     }
     console.error("[mp] resposta inesperada", r.status, order.status, order.status_detail, JSON.stringify(j.errors ?? "").slice(0, 500));
-    return { status: "erro", mensagem: "Não foi possível processar o cartão agora. Tente de novo ou pague no Pix." };
+    const incerto = r.ok || r.status >= 500 || [408, 409, 423].includes(r.status);
+    return { status: "erro", incerto, paymentId: id, mensagem: "Não foi possível processar o cartão agora. Tente de novo ou pague no Pix." };
   } catch (e) {
     console.error("[mp] falha de rede", e instanceof Error ? e.message : e);
-    return { status: "erro", mensagem: "Não foi possível falar com o Mercado Pago. Tente de novo ou pague no Pix." };
+    return { status: "erro", incerto: true, mensagem: "Não foi possível falar com o Mercado Pago. Tente de novo ou pague no Pix." };
   }
 }
 

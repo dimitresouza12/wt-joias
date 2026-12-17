@@ -25,7 +25,7 @@ export const ROTULO_STATUS: Record<Status, string> = {
 
 const TRANSICOES: Record<Status, Status[]> = {
   aguardando_pagamento: ["pagamento_informado", "pago", "expirado", "cancelado"],
-  pagamento_informado: ["pago", "aguardando_pagamento", "cancelado"],
+  pagamento_informado: ["pago", "aguardando_pagamento", "expirado", "cancelado"],
   pago: ["em_separacao", "enviado", "cancelado", "reembolsado"],
   em_separacao: ["enviado", "cancelado", "reembolsado"],
   enviado: ["entregue", "reembolsado"],
@@ -35,6 +35,14 @@ const TRANSICOES: Record<Status, Status[]> = {
   reembolsado: [],
 };
 export const podeIr = (de: Status, para: Status) => TRANSICOES[de]?.includes(para) ?? false;
+/** Nome do estado para o lojista: "pagamento informado" no cartão é a análise do Mercado Pago. */
+export const rotuloStatus = (s: Status, metodo: string) => (s === "pagamento_informado" && metodo === "cartao" ? "Cartão em análise" : ROTULO_STATUS[s]);
+
+/** Depois de "Já paguei" no Pix manual, o lojista tem este prazo para conferir; antes, as peças ficavam presas. */
+export const HORAS_PARA_CONFERIR_PIX = 72;
+/** Cobrança sem resposta: tempo de espera pelo aviso do Mercado Pago antes de liberar nova tentativa. */
+export const MINUTOS_SEM_RESPOSTA_CARTAO = 15;
+const PAGOS: Status[] = ["pago", "em_separacao", "enviado", "entregue", "reembolsado"];
 
 export class ErroPedido extends Error {
   constructor(msg: string, public status = 400) { super(msg); }
@@ -276,7 +284,8 @@ export async function mudarStatus(pedidoId: string, para: Status, quem: string, 
     if (para === "pago") sets.push("pago_em = coalesce(pago_em, now())", "expira_em = null");
     if (para === "enviado") { sets.push("enviado_em = coalesce(enviado_em, now())"); if (extra.rastreio !== undefined) add("rastreio", extra.rastreio.trim() || null); }
     if (para === "entregue") sets.push("entregue_em = now()");
-    if (para === "pagamento_informado") sets.push("expira_em = null");
+    if (para === "pagamento_informado") sets.push(`expira_em = now() + interval '${HORAS_PARA_CONFERIR_PIX} hours'`);
+    sets.push("cartao_trava_ate = null");
     if (para === "aguardando_pagamento") sets.push("expira_em = now() + interval '12 hours'");
     if (extra.observacao !== undefined) add("observacao_admin", extra.observacao);
     await c.query(`update pedidos set ${sets.join(", ")} where id = $1`, vals);
@@ -290,6 +299,47 @@ export async function mudarStatus(pedidoId: string, para: Status, quem: string, 
   if (resumo && aviso === "enviado") await enviarEmail({ para: (resumo as ResumoPedido).email, ...emailEnviado(resumo) });
 }
 
+/* ── Cartão: uma cobrança por vez ───────────────────────────────────────────────────────────────────────────── */
+
+/** Reserva o pedido para uma cobrança. false = já há outra em andamento ou o pedido não aceita pagamento. */
+export async function reservarCartao(pedidoId: string, parcelas: number): Promise<boolean> {
+  const r = await q(
+    `update pedidos set metodo = 'cartao', parcelas = $2, mp_payment_id = null, mp_status = null, cartao_trava_ate = now() + interval '2 minutes'
+      where id = $1 and status = 'aguardando_pagamento' and (cartao_trava_ate is null or cartao_trava_ate < now()) returning id`,
+    [pedidoId, parcelas]);
+  return r.length > 0;
+}
+
+/** A cobrança terminou sem pagamento: o pedido volta a aceitar tentativa. */
+export async function soltarCartao(pedidoId: string, mpId: string | null, mpStatus: string | null) {
+  await q("update pedidos set cartao_trava_ate = null, mp_payment_id = $2, mp_status = $3 where id = $1 and status = 'aguardando_pagamento'", [pedidoId, mpId, mpStatus]);
+}
+
+/**
+ * O Mercado Pago não deu a resposta final: o pedido sai de "aguardando" para o cliente não pagar de novo.
+ * Com mpId, quem decide é o Mercado Pago. Sem mpId (rede caiu), a trava tem prazo.
+ */
+export async function cartaoEmAnalise(pedidoId: string, mpId: string | null) {
+  await tx(async (c) => {
+    const r = await c.query(
+      `update pedidos set status = 'pagamento_informado', metodo = 'cartao', mp_payment_id = $2, mp_status = 'em_analise', expira_em = null,
+          cartao_trava_ate = case when $2::text is null then now() + make_interval(mins => $3) end, atualizado_em = now()
+        where id = $1 and status = 'aguardando_pagamento'`,
+      [pedidoId, mpId, MINUTOS_SEM_RESPOSTA_CARTAO]);
+    if (r.rowCount) await evento(c, pedidoId, "mercadopago", "status:pagamento_informado", mpId ? "cartão em análise" : "cartão sem resposta: esperando o Mercado Pago");
+  });
+}
+
+/** Devolve ao cliente um pedido que estava em análise no cartão (recusado, ou sem notícia no prazo). */
+async function liberarCartao(c: PoolClient, pedidoId: string, motivo: string) {
+  const cfg = await getConfig();
+  await c.query(
+    `update pedidos set status = 'aguardando_pagamento', cartao_trava_ate = null, atualizado_em = now(),
+        expira_em = greatest(now() + interval '30 minutes', criado_em + make_interval(hours => $2)) where id = $1`,
+    [pedidoId, cfg.prazo_pedido_horas]);
+  await evento(c, pedidoId, "mercadopago", "status:aguardando_pagamento", motivo);
+}
+
 /** Salva/atualiza o rastreio sem mudar o estado (ex.: lojista corrige o código). */
 export async function salvarRastreio(pedidoId: string, rastreio: string, quem: string) {
   await q("update pedidos set rastreio = $2, atualizado_em = now() where id = $1", [pedidoId, rastreio.trim() || null]);
@@ -301,31 +351,70 @@ export async function salvarRastreio(pedidoId: string, rastreio: string, quem: s
  * por isso repetir não muda nada.
  */
 export async function aplicarPagamentoMp(pg: { status: string; externalReference: string; valorCentavos: number }, mpId: string) {
-  const [p] = await q<{ id: string; status: Status; total_centavos: number }>(
-    "select id, status, total_centavos from pedidos where codigo = $1", [pg.externalReference]);
+  const [p] = await q<{ id: string; status: Status; metodo: string; total_centavos: number; mp_payment_id: string | null; pix_mp_id: string | null }>(
+    "select id, status, metodo, total_centavos, mp_payment_id, pix_mp_id from pedidos where codigo = $1", [pg.externalReference]);
   if (!p) return;
-  await q("update pedidos set mp_payment_id = $2, mp_status = $3 where id = $1", [p.id, mpId, pg.status]);
-  if (pg.status !== "approved") return;
-
+  const aprovado = pg.status === "approved";
+  const recusado = pg.status === "failed" || pg.status === "canceled";
   const alertar = async (texto: string) => {
     const ja = await q("select 1 from pedido_eventos where pedido_id = $1 and tipo = 'alerta' and detalhe = $2", [p.id, texto]);
     if (!ja.length) await evento(null, p.id, "mercadopago", "alerta", texto);
   };
+
+  if (PAGOS.includes(p.status)) {
+    // O registro do pagamento que valeu não é trocado; um segundo aprovado vira alerta.
+    if (p.mp_payment_id === mpId) await q("update pedidos set mp_status = $2 where id = $1", [p.id, pg.status]);
+    else if (aprovado) await alertar(`outro pagamento aprovado (${mpId}) em um pedido já pago: confira no Mercado Pago e estorne se o cliente pagou duas vezes`);
+    return;
+  }
+
+  if (!aprovado) {
+    if (recusado && p.status === "pagamento_informado" && p.metodo === "cartao") {
+      // Só a cobrança que está sendo esperada libera o pedido; aviso de tentativa antiga é ignorado.
+      if (p.mp_payment_id !== mpId) return;
+      await tx(async (c) => {
+        const { rows: [a] } = await c.query("select status from pedidos where id = $1 for update", [p.id]);
+        if (a?.status !== "pagamento_informado") return;
+        await c.query("update pedidos set mp_status = $2 where id = $1", [p.id, pg.status]);
+        await liberarCartao(c, p.id, "cartão não aprovado");
+      });
+      return;
+    }
+    // Anota sem apagar o registro de outra cobrança. Se achou a cobrança que estava sem resposta, a trava com prazo acaba.
+    await q(
+      `update pedidos set mp_payment_id = $2, mp_status = $3, cartao_trava_ate = case when status = 'pagamento_informado' then null else cartao_trava_ate end
+        where id = $1 and (mp_payment_id is null or mp_payment_id = $2) and not (status = 'pagamento_informado' and metodo = 'cartao' and pix_mp_id is not distinct from $2)`,
+      [p.id, mpId, pg.status]);
+    return;
+  }
+  await q("update pedidos set mp_payment_id = $2, mp_status = $3 where id = $1", [p.id, mpId, pg.status]);
+
   if (pg.valorCentavos !== p.total_centavos) await alertar(`valor pago ${pg.valorCentavos} difere do pedido ${p.total_centavos}`);
   else if (p.status === "aguardando_pagamento" || p.status === "pagamento_informado") await mudarStatus(p.id, "pago", "mercadopago");
   else if (p.status === "expirado" || p.status === "cancelado") await alertar(`pagamento aprovado com o pedido em “${p.status}”: confira no Mercado Pago`);
 }
 
-/** A tela do cliente pergunta ao Mercado Pago se o Pix caiu (no máximo uma vez a cada 8 s por pedido). */
-export async function conferirPixMp(codigo: string) {
-  const [p] = await q<{ pix_mp_id: string | null }>(
-    "select pix_mp_id from pedidos where codigo = $1 and status in ('aguardando_pagamento', 'pagamento_informado')", [codigo]);
-  if (!p?.pix_mp_id || !podeTentar(`mp-pix:${codigo}`, 1, 8_000)) return;
-  const pg = await consultarPagamento(p.pix_mp_id);
-  if (pg?.status === "approved") await aplicarPagamentoMp(pg, p.pix_mp_id);
+/** Pergunta ao Mercado Pago pelo que está pendente: o Pix automático ou o cartão em análise (no máximo 1 vez a cada 8 s). */
+export async function conferirPagamentoMp(codigo: string) {
+  const [p] = await q<{ status: Status; metodo: string; pix_mp_id: string | null; mp_payment_id: string | null }>(
+    "select status, metodo, pix_mp_id, mp_payment_id from pedidos where codigo = $1 and status in ('aguardando_pagamento', 'pagamento_informado')", [codigo]);
+  if (!p) return;
+  const cartao = p.metodo === "cartao" && p.status === "pagamento_informado" ? p.mp_payment_id : null;
+  if ((!cartao && !p.pix_mp_id) || !podeTentar(`mp-conferir:${codigo}`, 1, 8_000)) return;
+  if (cartao) {
+    const pg = await consultarPagamento(cartao);
+    if (pg) await aplicarPagamentoMp(pg, cartao);
+  }
+  if (p.pix_mp_id) {
+    const pg = await consultarPagamento(p.pix_mp_id);
+    if (pg?.status === "approved") await aplicarPagamentoMp(pg, p.pix_mp_id);
+  }
 }
 
-/** Pix não pago no prazo: expira e devolve o estoque. Roda sempre que alguém cria pedido ou abre o painel. */
+/**
+ * Prazos vencidos: devolve o estoque do que não foi pago. Roda sempre que alguém cria pedido ou abre o painel.
+ * Cartão em análise não expira: ou o Mercado Pago responde, ou (sem resposta nenhuma) volta a aceitar pagamento.
+ */
 export async function expirarPedidos(): Promise<number> {
   // Antes de expirar um Pix automático, pergunta ao Mercado Pago: pagamento em cima da hora não pode virar pedido expirado.
   const vencidos = await q<{ id: string; pix_mp_id: string }>(
@@ -337,14 +426,32 @@ export async function expirarPedidos(): Promise<number> {
     if (pg.status === "approved") await aplicarPagamentoMp(pg, v.pix_mp_id);
     else semPagamento.push(v.id);
   }
+  // Cartão em análise sem ninguém olhando a página (e sem aviso do Mercado Pago): pergunta de tempos em tempos.
+  const analises = await q<{ id: string; mp_payment_id: string }>(
+    "select id, mp_payment_id from pedidos where status = 'pagamento_informado' and metodo = 'cartao' and mp_payment_id is not null and atualizado_em < now() - interval '10 minutes' limit 5");
+  for (const a of analises) {
+    if (!podeTentar(`mp-analise:${a.id}`, 1, 5 * 60_000)) continue;
+    const pg = await consultarPagamento(a.mp_payment_id);
+    if (pg) await aplicarPagamentoMp(pg, a.mp_payment_id);
+  }
   return tx(async (c) => {
-    const { rows } = await c.query<{ id: string }>(
-      `select id from pedidos where status = 'aguardando_pagamento' and expira_em < now()
-         and (pix_mp_id is null or id = any($1::uuid[]) or expira_em < now() - interval '24 hours') for update skip locked`, [semPagamento]);
+    const semResposta = await c.query<{ id: string }>(
+      "select id from pedidos where status = 'pagamento_informado' and metodo = 'cartao' and cartao_trava_ate < now() for update skip locked");
+    for (const r of semResposta.rows) await liberarCartao(c, r.id, "sem resposta do Mercado Pago: confira lá se houve cobrança");
+
+    const { rows } = await c.query<{ id: string; status: Status }>(
+      `select id, status from pedidos where expira_em < now() and (
+          (status = 'aguardando_pagamento' and (cartao_trava_ate is null or cartao_trava_ate < now())
+            and (pix_mp_id is null or id = any($1::uuid[]) or expira_em < now() - interval '24 hours'))
+          or (status = 'pagamento_informado' and metodo = 'pix'))
+        for update skip locked`, [semPagamento]);
     for (const r of rows) {
-      await c.query("update pedidos set status = 'expirado', atualizado_em = now() where id = $1", [r.id]);
+      await c.query("update pedidos set status = 'expirado', cartao_trava_ate = null, atualizado_em = now() where id = $1", [r.id]);
       await devolverEstoque(c, r.id);
       await evento(c, r.id, "sistema", "status:expirado", "prazo do pagamento acabou");
+      if (r.status === "pagamento_informado") {
+        await evento(c, r.id, "sistema", "alerta", `o cliente avisou que pagou e ninguém conferiu em ${HORAS_PARA_CONFERIR_PIX} h: veja no extrato se o Pix entrou`);
+      }
     }
     return rows.length;
   });
@@ -369,7 +476,7 @@ export async function informarPagamento(codigo: string, comprovante: string | nu
 export type PedidoPublico = {
   numero: number; codigo: string; status: Status; metodo: "pix" | "cartao"; nome: string;
   totalCentavos: number; subtotalCentavos: number; descontoCentavos: number; cupom: string | null; freteCentavos: number; freteServico: string | null; entregaTipo: string;
-  cidade: string | null; uf: string | null; rastreio: string | null; expiraEm: string | null; criadoEm: string; comprovante: boolean;
+  cidade: string | null; uf: string | null; rastreio: string | null; expiraEm: string | null; criadoEm: string; comprovante: boolean; cartaoRecusado: boolean;
   itens: { nome: string; rotulo: string; quantidade: number; precoCentavos: number; foto: string | null }[];
 };
 
@@ -385,6 +492,7 @@ export async function getPedidoPublico(codigo: string): Promise<PedidoPublico | 
     freteServico: p.frete_servico as string | null, entregaTipo: p.entrega_tipo as string, cidade: p.end_cidade as string | null, uf: p.end_uf as string | null,
     rastreio: p.rastreio as string | null, expiraEm: p.expira_em ? new Date(p.expira_em as string).toISOString() : null,
     criadoEm: new Date(p.criado_em as string).toISOString(), comprovante: !!p.comprovante_chave,
+    cartaoRecusado: p.metodo === "cartao" && p.status === "aguardando_pagamento" && ["recusado", "failed", "canceled"].includes(String(p.mp_status)),
     itens: itens.map((i) => ({ nome: i.produto_nome, rotulo: i.variacao_rotulo, quantidade: i.quantidade, precoCentavos: i.preco_centavos, foto: i.foto_url })),
   };
 }

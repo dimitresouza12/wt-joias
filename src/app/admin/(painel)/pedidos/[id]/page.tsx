@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { acaoPedidoAction } from "@/app/admin/acoes";
 import { Cartao, Pagina, Selo, css, dataHora, tomStatus } from "@/components/AdminUI/AdminUI";
 import { q } from "@/lib/db";
-import { ROTULO_STATUS, podeIr, type Status } from "@/lib/pedidos";
+import { podeIr, rotuloStatus, type Status } from "@/lib/pedidos";
 import { brl, linkWhatsApp } from "@/lib/util";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,12 +50,18 @@ export default async function PedidoDetalhe({ params, searchParams }: { params: 
   return (
     <Pagina titulo={`Pedido #${p.numero}`} ok={ok} erro={erro}
       sub={`${dataHora(p.criado_em)} · ${p.metodo === "pix" ? "Pix" : `Cartão em ${p.parcelas}x`}`}
-      acoes={<><Selo tom={tomStatus(p.status)}>{ROTULO_STATUS[p.status]}</Selo><Link href="/admin/pedidos" className={css.botaoSec}>← Pedidos</Link></>}>
+      acoes={<><Selo tom={tomStatus(p.status)}>{rotuloStatus(p.status, p.metodo)}</Selo><Link href="/admin/pedidos" className={css.botaoSec}>← Pedidos</Link></>}>
 
-      {p.status === "pagamento_informado" && (
+      {eventos.filter((e) => e.tipo === "alerta").map((e, k) => <p key={k} className={css.alerta} role="alert"><b>Atenção:</b> {e.detalhe}.</p>)}
+
+      {p.status === "pagamento_informado" && p.metodo === "cartao" && (
+        <p className={css.alerta}>Cartão de <b>{brl(p.total_centavos)}</b> esperando a resposta do Mercado Pago. O pedido se atualiza sozinho; se ficar parado, confira a cobrança no Mercado Pago antes de marcar como pago ou liberar nova tentativa.</p>
+      )}
+      {p.status === "pagamento_informado" && p.metodo === "pix" && (
         <div className={css.alerta}>
           <b>O cliente avisou que pagou o Pix de {brl(p.total_centavos)}.</b> Abra o extrato do Inter e confira se entrou esse valor
           {p.comprovante_chave ? " (o comprovante enviado está abaixo; comprovante pode ser falso, o que vale é o extrato)" : ""}.
+          {p.expira_em ? ` Confira até ${dataHora(p.expira_em)}: depois disso o pedido expira e as peças voltam para a vitrine.` : ""}
         </div>
       )}
       {p.status === "aguardando_pagamento" && p.metodo === "pix" && <p className={css.alerta}>Aguardando o Pix de <b>{brl(p.total_centavos)}</b>. {p.pix_mp_id ? "O Mercado Pago confirma sozinho quando o cliente pagar." : "Se já caiu no seu banco, pode confirmar mesmo sem o cliente avisar."}{p.expira_em ? ` Expira em ${dataHora(p.expira_em)}.` : ""}</p>}
@@ -63,7 +69,7 @@ export default async function PedidoDetalhe({ params, searchParams }: { params: 
       <Cartao titulo="O que fazer agora" destaque>
         <div className={css.linha}>
           {pode("pago") && <BotaoAcao id={id} acao="confirmar" rotulo={p.metodo === "pix" ? "Confirmar que o Pix caiu" : "Marcar como pago"} tipo="pri" />}
-          {p.status === "pagamento_informado" && <BotaoAcao id={id} acao="nao_localizado" rotulo="Não encontrei o Pix" />}
+          {p.status === "pagamento_informado" && <BotaoAcao id={id} acao="nao_localizado" rotulo={p.metodo === "pix" ? "Não encontrei o Pix" : "Não foi cobrado: liberar nova tentativa"} />}
           {p.status === "pago" && <BotaoAcao id={id} acao="separar" rotulo="Começar a separar" />}
           {pode("enviado") && (
             <BotaoAcao id={id} acao="enviar" rotulo={p.entrega_tipo === "envio" ? "Marcar como enviado" : p.entrega_tipo === "retirada" ? "Entreguei (retirada)" : "Marcar como saiu para entrega"} tipo="pri"

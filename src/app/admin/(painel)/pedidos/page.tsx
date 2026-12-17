@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Pagina, Paginacao, Selo, Vazio, css, dataHora, tomStatus } from "@/components/AdminUI/AdminUI";
 import { q } from "@/lib/db";
-import { ROTULO_STATUS, expirarPedidos, type Status } from "@/lib/pedidos";
+import { expirarPedidos, rotuloStatus, type Status } from "@/lib/pedidos";
 import { brl } from "@/lib/util";
 
 const POR_PAGINA = 25;
 
 const FILTROS: { id: string; rotulo: string; sql: string }[] = [
   { id: "todos", rotulo: "Todos", sql: "true" },
-  { id: "pagamento_informado", rotulo: "Pix para conferir", sql: "status = 'pagamento_informado'" },
+  { id: "pagamento_informado", rotulo: "Pix para conferir", sql: "status = 'pagamento_informado' and metodo = 'pix'" },
   { id: "aguardando_pagamento", rotulo: "Aguardando pagamento", sql: "status = 'aguardando_pagamento'" },
   { id: "a_enviar", rotulo: "A enviar", sql: "status in ('pago','em_separacao')" },
   { id: "enviado", rotulo: "Enviados", sql: "status = 'enviado'" },
@@ -55,8 +55,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
         <ul className={`${css.lista} ${css.soCelular}`} aria-label="Lista de pedidos">
           {linhas.map((p) => (
             <li key={p.id}>
-              <Link className={css.cartaoLinha} href={`/admin/pedidos/${p.id}`} aria-label={`Pedido ${p.numero}, ${p.comprador_nome}, ${brl(p.total_centavos)}, ${ROTULO_STATUS[p.status]}`}>
-                <span className={css.cartaoTopo}><b className={css.cartaoNumero}>#{p.numero}</b><Selo tom={tomStatus(p.status)}>{ROTULO_STATUS[p.status]}</Selo></span>
+              <Link className={css.cartaoLinha} href={`/admin/pedidos/${p.id}`} aria-label={`Pedido ${p.numero}, ${p.comprador_nome}, ${brl(p.total_centavos)}, ${rotuloStatus(p.status, p.metodo)}`}>
+                <span className={css.cartaoTopo}><b className={css.cartaoNumero}>#{p.numero}</b><Selo tom={tomStatus(p.status)}>{rotuloStatus(p.status, p.metodo)}</Selo></span>
                 <span className={css.cartaoCorpo}>
                   <b className={css.cartaoNome}>{p.comprador_nome}</b>
                   <span className={css.cartaoMeta}>
@@ -81,7 +81,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                   <td>{p.entrega_tipo === "retirada" ? "Retirada" : p.entrega_tipo === "local" ? "Local" : p.end_cidade}</td>
                   <td>{p.metodo === "pix" ? "Pix" : "Cartão"}</td>
                   <td className={css.num}>{brl(p.total_centavos)}</td>
-                  <td><Selo tom={tomStatus(p.status)}>{ROTULO_STATUS[p.status]}</Selo></td>
+                  <td><Selo tom={tomStatus(p.status)}>{rotuloStatus(p.status, p.metodo)}</Selo></td>
                   <td>{dataHora(p.criado_em)}</td>
                 </tr>
               ))}

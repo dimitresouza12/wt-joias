@@ -145,7 +145,7 @@ try {
   ok(true, "o carrinho abre depois de adicionar");
   await p.waitForTimeout(1500);
   await print(p, "loja-gaveta");
-  await p.getByRole("link", { name: "Finalizar compra" }).last().click();
+  await p.getByRole("dialog", { name: "Carrinho" }).getByRole("link", { name: "Finalizar compra" }).click(); // o da barra fica atrás da gaveta
   await p.waitForURL(/\/checkout$/, { timeout: 30000 });
 
   etapa("Checkout: dados, CEP da cidade (entrega grátis) e Pix");

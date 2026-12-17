@@ -58,11 +58,11 @@ export async function getDashboard(dias: number): Promise<Dashboard> {
 
   const [fila] = await q<Dashboard["fila"]>(
     `select
-       (count(*) filter (where status = 'pagamento_informado'))::int as "aConferir",
+       (count(*) filter (where status = 'pagamento_informado' and metodo = 'pix'))::int as "aConferir",
        (count(*) filter (where status = 'aguardando_pagamento'))::int as aguardando,
        (count(*) filter (where status in ('pago','em_separacao')))::int as "aEnviar",
        (count(*) filter (where status = 'enviado'))::int as enviados,
-       coalesce(sum(total_centavos) filter (where status = 'pagamento_informado'), 0)::int as "valorAConferir",
+       coalesce(sum(total_centavos) filter (where status = 'pagamento_informado' and metodo = 'pix'), 0)::int as "valorAConferir",
        coalesce(sum(total_centavos) filter (where status = 'aguardando_pagamento'), 0)::int as "valorAguardando"
      from pedidos`);
 

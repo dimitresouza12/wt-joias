@@ -177,10 +177,10 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         <section className={styles.bloco} data-entra>
           <h2 className={styles.h2}>Pague com cartão</h2>
           {p.status === "pagamento_informado" ? (
-            <p className={styles.ok} role="status">O pagamento está em análise. Você recebe um e-mail assim que for aprovado. Esta página atualiza sozinha.</p>
+            <p className={styles.ok} role="status">Estamos confirmando o seu pagamento. Não precisa pagar de novo: você recebe um e-mail assim que for aprovado. Esta página atualiza sozinha.</p>
           ) : r.pagamento?.cartao ? (
             <CartaoForm codigo={codigo} totalCentavos={p.totalCentavos} modo={r.pagamento.cartao.modo} publicKey={r.pagamento.cartao.publicKey}
-              parcelasMax={r.pagamento.cartao.parcelasMax} semJuros={r.pagamento.cartao.semJuros} erroInicial={avisoCartao}
+              parcelasMax={r.pagamento.cartao.parcelasMax} semJuros={r.pagamento.cartao.semJuros} erroInicial={avisoCartao || (p.cartaoRecusado ? "O último cartão não foi aprovado. Tente outro ou pague no Pix." : "")}
               onAprovado={carregar} onTrocarParaPix={r.pagamento.pix ? () => trocarMetodo("pix") : undefined} />
           ) : (
             <>

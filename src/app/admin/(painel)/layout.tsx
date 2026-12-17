@@ -9,7 +9,7 @@ export default async function PainelLayout({ children }: { children: React.React
   const [principal, [{ aConferir, aEnviar }]] = await Promise.all([
     ehPrincipal(admin.id),
     q<{ aConferir: number; aEnviar: number }>(
-      `select (count(*) filter (where status = 'pagamento_informado'))::int as "aConferir",
+      `select (count(*) filter (where status = 'pagamento_informado' and metodo = 'pix'))::int as "aConferir",
               (count(*) filter (where status in ('pago','em_separacao')))::int as "aEnviar" from pedidos`),
   ]);
   const lojaUrl = process.env.SITE_URL ?? "/";
