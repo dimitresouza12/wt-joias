@@ -1,4 +1,6 @@
-.form { display: flex; flex-direction: column; gap: 1.1rem; max-width: 880px; }
+.form { display: flex; flex-direction: column; min-height: 0; }
+.corpo { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; overflow-y: auto; padding: 1.2rem 1.4rem; }
+.corpo > * { flex-shrink: 0; }
 .grade { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
 @media (min-width: 640px) { .grade { grid-template-columns: repeat(3, 1fr); } }
 .campo { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
@@ -16,4 +18,7 @@
 .peca span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .peca small { font-size: 0.78rem; color: var(--muted); }
 .nada { padding: 0.8rem; color: var(--muted); }
-.botoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; padding: 0.9rem 1.4rem; border-top: 1px solid var(--border); background: var(--surface); }
+.erro { flex-basis: 100%; margin: 0; }
+/* No celular, ao editar há três botões: o Cancelar sai, porque o X do topo já fecha. */
+@media (max-width: 480px) { .editando .cancelar { display: none; } }

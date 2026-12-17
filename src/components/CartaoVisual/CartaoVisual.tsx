@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
+import { gruposDoCartao, type Bandeira } from "@/lib/cartao";
 import styles from "./CartaoVisual.module.css";
 
 export type DadosCartaoVisual = {
@@ -12,15 +13,34 @@ export type DadosCartaoVisual = {
   validade: string;       // "MM/AA" (vazio enquanto não se sabe)
   validadeOk: boolean;
   cvv: number;            // quantos dígitos do código já foram preenchidos
-  bandeira: string;       // id do Mercado Pago: visa, master, elo, amex, hipercard…
+  bandeira: Bandeira;     // define o logotipo, a cor e o agrupamento do número
   virado: boolean;        // mostra o verso (foco no CVV)
+  banco: string;          // banco do cliente, quando o Mercado Pago informa
 };
 
-const BANDEIRAS: Record<string, string> = { visa: "VISA", master: "mastercard", amex: "AMEX", elo: "elo", hipercard: "Hipercard" };
+const texto = (t: string, x: number, y: number, tam: number, extra?: React.SVGProps<SVGTextElement>) => (
+  <text x={x} y={y} fontSize={tam} fontWeight="800" fill="#fff" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" {...extra}>{t}</text>
+);
+
+/** Logotipos desenhados em SVG (sem imagem de fora, para aparecerem na hora). */
+const LOGOS: Record<Exclude<Bandeira, "">, React.ReactNode> = {
+  visa: texto("VISA", 40, 34, 30, { fontStyle: "italic", letterSpacing: 1 }),
+  master: (<><circle cx="30" cy="22" r="18" fill="#eb001b" /><circle cx="52" cy="22" r="18" fill="#f79e1b" /><path d="M41 7.7a18 18 0 0 1 0 28.6a18 18 0 0 1 0-28.6z" fill="#ff5f00" />{texto("mastercard", 41, 49, 10)}</>),
+  elo: (<><g fill="none" strokeWidth="5" strokeLinecap="round"><path d="M8 18a14 14 0 0 1 12-9" stroke="#ffcb05" /><path d="M24 39a14 14 0 0 1-16-7" stroke="#ef4123" /><path d="M29 16a14 14 0 0 1 0 17" stroke="#00a4e0" /></g>{texto("elo", 56, 35, 30)}</>),
+  amex: (<><rect x="6" y="3" width="68" height="44" rx="5" fill="#016fd0" />{texto("AMERICAN", 40, 22, 11.5)}{texto("EXPRESS", 40, 37, 11.5)}</>),
+  hipercard: texto("Hipercard", 40, 31, 18, { fontStyle: "italic" }),
+  diners: (<>{texto("Diners Club", 40, 25, 13)}{texto("INTERNATIONAL", 40, 37, 8)}</>),
+};
+
+const Logo = ({ bandeira }: { bandeira: Bandeira }) => (
+  <span className={styles.bandeira} data-logo data-marca={bandeira || undefined}>
+    {bandeira && <svg viewBox="0 0 82 52" focusable="false">{LOGOS[bandeira]}</svg>}
+  </span>
+);
 const semMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Cartão em 3D que vai sendo "impresso" enquanto a pessoa digita. Só enfeite: os campos de verdade ficam abaixo dele. */
-export default function CartaoVisual({ digitos, numeroCompleto, nome, validade, validadeOk, cvv, bandeira, virado }: DadosCartaoVisual) {
+export default function CartaoVisual({ digitos, numeroCompleto, nome, validade, validadeOk, cvv, bandeira, virado, banco }: DadosCartaoVisual) {
   const cena = useRef<HTMLDivElement>(null);
   const inclina = useRef<HTMLDivElement>(null);
   const cartao = useRef<HTMLDivElement>(null);
@@ -44,6 +64,13 @@ export default function CartaoVisual({ digitos, numeroCompleto, nome, validade, 
     anteriores.current = digitos.length;
   }, [digitos]);
 
+  // Reconheceu a bandeira: a cor dela se espalha pelo cartão e o logotipo entra.
+  useGSAP(() => {
+    if (!bandeira || semMovimento()) return;
+    gsap.fromTo("[data-tinta]", { clipPath: "circle(0% at 100% 0%)" }, { clipPath: "circle(150% at 100% 0%)", duration: 0.9, ease: "power3.out" });
+    gsap.fromTo("[data-logo]", { y: -24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" });
+  }, { scope: cena, dependencies: [bandeira] });
+
   function inclinar(e: React.PointerEvent) {
     if (semMovimento()) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -53,25 +80,28 @@ export default function CartaoVisual({ digitos, numeroCompleto, nome, validade, 
   }
   const soltar = () => gsap.to(inclina.current, { rotationY: 0, rotationX: 0, duration: 0.8, ease: "power3.out", overwrite: "auto" });
 
-  const posicoes = Math.max(16, digitos.length);
-  const grupos = Array.from({ length: Math.ceil(posicoes / 4) }, (_, g) => g);
-  const marca = BANDEIRAS[bandeira] ?? "";
+  const tamanhos = gruposDoCartao(bandeira);
+  const padrao = tamanhos.reduce((s, n) => s + n, 0);
+  if (digitos.length > padrao) tamanhos.push(digitos.length - padrao);
+  const grupos = tamanhos.map((n, g) => ({ n, inicio: tamanhos.slice(0, g).reduce((s, x) => s + x, 0) }));
+  const tinta = bandeira ? <span key={bandeira} data-tinta={bandeira} className={styles.tinta} /> : null;
 
   return (
     <div ref={cena} className={`${styles.cena} tema-escuro`} onPointerMove={inclinar} onPointerLeave={soltar} aria-hidden="true">
       <div ref={inclina} className={styles.inclina}>
         <div ref={cartao} className={styles.cartao}>
           <div className={`${styles.face} ${styles.frente}`}>
+            {tinta}
             <div className={styles.topo}>
-              <span className={styles.loja}>WT JOIAS</span>
-              <span className={styles.bandeira}>{marca}</span>
+              <span className={styles.banco}>{banco}</span>
+              <Logo bandeira={bandeira} />
             </div>
             <span className={styles.chip} />
             <div className={styles.numero}>
-              {grupos.map((g) => (
-                <span key={g} className={styles.grupo}>
-                  {Array.from({ length: Math.min(4, posicoes - g * 4) }, (_, i) => {
-                    const d = digitos[g * 4 + i];
+              {grupos.map(({ n, inicio }) => (
+                <span key={inicio} className={styles.grupo}>
+                  {Array.from({ length: n }, (_, i) => {
+                    const d = digitos[inicio + i];
                     return d
                       ? <span key={i} data-digito className={styles.digito}>{d}</span>
                       : <span key={i} className={`${styles.digito} ${numeroCompleto ? styles.cheio : styles.falta}`}>•</span>;
@@ -85,14 +115,15 @@ export default function CartaoVisual({ digitos, numeroCompleto, nome, validade, 
             </div>
           </div>
           <div className={`${styles.face} ${styles.verso}`}>
+            {tinta}
             <span className={styles.tarja} />
             <div className={styles.assinatura}>
               <span />
               <b>{cvv ? "•".repeat(cvv) : "CVV"}</b>
             </div>
             <div className={styles.baseVerso}>
-              <span className={styles.loja}>WT JOIAS</span>
-              <span className={styles.bandeira}>{marca}</span>
+              <span className={styles.banco}>{banco}</span>
+              <Logo bandeira={bandeira} />
             </div>
           </div>
         </div>

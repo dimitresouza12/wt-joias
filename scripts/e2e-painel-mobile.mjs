@@ -120,7 +120,7 @@ try {
   const rotas = [
     ["/admin", "inicio"], ["/admin/pedidos", "pedidos"], ped && [`/admin/pedidos/${ped.id}`, "pedido"],
     ["/admin/produtos", "produtos"], ["/admin/produtos/rapido", "rapido"], ["/admin/produtos/novo", "novo"], prod && [`/admin/produtos/${prod.id}`, "produto"],
-    ["/admin/precos", "precos"], ["/admin/vendas", "vendas"], ["/admin/categorias", "categorias"], ["/admin/cupons", "cupons"], ["/admin/cupons/novo", "cupom-novo"], ["/admin/config", "config"], ["/admin/conta", "conta"], ["/admin/acessos", "acessos"],
+    ["/admin/precos", "precos"], ["/admin/vendas", "vendas"], ["/admin/categorias", "categorias"], ["/admin/cupons", "cupons"], ["/admin/config", "config"], ["/admin/conta", "conta"], ["/admin/acessos", "acessos"],
   ].filter(Boolean);
 
   /* ── Auditoria de cada tela em 360 px e 390 px ──────────────────────────────────────────────────────────── */

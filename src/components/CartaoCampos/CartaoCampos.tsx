@@ -2,6 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import CartaoVisual from "@/components/CartaoVisual/CartaoVisual";
+import { bandeiraDoMp, bandeiraDoNumero, nomeDoBanco } from "@/lib/cartao";
 import { brl, cpfValido, maskCpf, parcelaSemJuros } from "@/lib/util";
 import styles from "./CartaoCampos.module.css";
 
@@ -30,7 +31,7 @@ type Evento = { bin?: string; errorMessages?: unknown[] };
 type Campo = { mount: (el: string | HTMLElement) => void; unmount: () => void; on: (ev: string, cb: (d: Evento) => void) => void };
 type MPSdk = {
   fields: { create: (tipo: string, opts: Record<string, unknown>) => Campo; createCardToken: (d: Record<string, string>) => Promise<{ id: string }> };
-  getPaymentMethods: (d: { bin: string }) => Promise<{ results: { id: string; issuer?: { id: string } }[] }>;
+  getPaymentMethods: (d: { bin: string }) => Promise<{ results: { id: string; issuer?: { id: string; name?: string } }[] }>;
   getInstallments: (d: { amount: string; bin: string; paymentTypeId: string }) => Promise<{ payer_costs: { installments: number; recommended_message: string }[] }[]>;
 };
 declare global { interface Window { MercadoPago?: new (chave: string, opts: { locale: string }) => MPSdk } }
@@ -45,8 +46,6 @@ const carregarSdk = () => new Promise<void>((ok, falha) => {
   document.head.appendChild(s);
 });
 
-const bandeiraPeloNumero = (d: string) => (d.startsWith("4") ? "visa" : d.startsWith("5") ? "master" : d.startsWith("3") ? "amex" : d.startsWith("6") ? "elo" : "");
-
 export default function CartaoCampos({ ref, totalCentavos, modo, publicKey, parcelasMax, semJuros = 1, cpfPadrao = "", onPronto }: Props) {
   const [nome, setNome] = useState("");
   const [cpfDigitado, setCpf] = useState<string | null>(null);
@@ -59,10 +58,12 @@ export default function CartaoCampos({ ref, totalCentavos, modo, publicKey, parc
   const [foco, setFoco] = useState(false);      // foco no CVV vira o cartão
   const [bin, setBin] = useState("");
   const [bandeiraMp, setBandeiraMp] = useState("");
+  const [banco, setBanco] = useState("");
   const [completo, setCompleto] = useState({ numero: false, validade: false, cvv: false });
   const [doMp, setDoMp] = useState<{ chave: string; lista: { n: number; rotulo: string }[] }>({ chave: "", lista: [] });
   const mp = useRef<MPSdk | null>(null);
   const meio = useRef<{ id: string; issuer?: string }>({ id: "" });
+  const binAtual = useRef("");
 
   // Antes de saber o cartão, só afirmamos "sem juros" no que a loja configurou.
   const padrao = Array.from({ length: parcelasMax }, (_, i) => {
@@ -96,10 +97,12 @@ export default function CartaoCampos({ ref, totalCentavos, modo, publicKey, parc
       num.on("binChange", async (d) => {
         const b = d.bin ?? "";
         setBin(b);
-        if (b.length < 6) { setBandeiraMp(""); meio.current = { id: "" }; return; }
+        binAtual.current = b;
+        setBandeiraMp(""); setBanco(""); meio.current = { id: "" }; // número mudou: a bandeira anterior não vale mais
+        if (b.length < 6) return;
         try {
           const { results } = await sdk.getPaymentMethods({ bin: b });
-          if (results[0]) { meio.current = { id: results[0].id, issuer: results[0].issuer?.id }; setBandeiraMp(results[0].id); }
+          if (binAtual.current === b && results[0]) { meio.current = { id: results[0].id, issuer: results[0].issuer?.id }; setBandeiraMp(results[0].id); setBanco(nomeDoBanco(results[0].issuer?.name)); }
         } catch { /* a bandeira é conferida de novo ao pagar */ }
       });
       onPronto?.(true);
@@ -152,7 +155,8 @@ export default function CartaoCampos({ ref, totalCentavos, modo, publicKey, parc
         validade={sandbox ? validade : ""}
         validadeOk={sandbox ? validade.length === 5 : completo.validade}
         cvv={sandbox ? cvv.length : completo.cvv ? 3 : 0}
-        bandeira={sandbox ? bandeiraPeloNumero(digitos) : bandeiraMp}
+        bandeira={bandeiraDoMp(bandeiraMp) || bandeiraDoNumero(digitos)}
+        banco={banco}
         virado={foco}
       />
 

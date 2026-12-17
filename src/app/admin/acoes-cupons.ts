@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { codigoCupomValido, normalizarCodigo } from "@/lib/cupom-regras";
 import { q, tx } from "@/lib/db";
@@ -10,13 +9,8 @@ import { parseReais } from "@/lib/util";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-function voltar(msg: string): never {
-  revalidatePath("/admin", "layout");
-  redirect(`/admin/cupons?ok=${encodeURIComponent(msg)}`);
-}
-
-/** Cria ou altera um cupom. Devolve o erro em vez de redirecionar, para a pessoa não perder o que digitou. */
-export async function salvarCupomAction(_: { erro: string } | null, f: FormData): Promise<{ erro: string } | null> {
+/** Cria ou altera um cupom. Não redireciona: o cartão fica aberto se houver erro e fecha quando dá certo. */
+export async function salvarCupomAction(f: FormData): Promise<{ erro: string } | { ok: string }> {
   await requireAdmin();
   const id = texto(f, "id");
   if (id && !UUID.test(id)) return { erro: "Cupom não encontrado." };
@@ -64,12 +58,12 @@ export async function salvarCupomAction(_: { erro: string } | null, f: FormData)
     if (e instanceof Error && e.message === "sumiu") return { erro: "Este cupom não existe mais." };
     throw e;
   }
-  voltar(`Cupom ${codigo} salvo.`);
+  revalidatePath("/admin", "layout");
+  return { ok: `Cupom ${codigo} salvo.` };
 }
 
-export async function apagarCupomAction(f: FormData) {
+export async function apagarCupomAction(id: string) {
   await requireAdmin();
-  const id = texto(f, "id");
   if (UUID.test(id)) await q("delete from cupons where id = $1", [id]); // os pedidos antigos guardam o código e o desconto
-  voltar("Cupom apagado.");
+  revalidatePath("/admin", "layout");
 }

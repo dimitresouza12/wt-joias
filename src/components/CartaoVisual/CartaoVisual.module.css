@@ -22,8 +22,18 @@
 
 .frente { display: flex; flex-direction: column; justify-content: space-between; padding: 6cqw 6.5cqw 5.5cqw; }
 .topo, .baseVerso { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.loja { font-family: var(--font-title); font-weight: 800; font-size: 5cqw; letter-spacing: 0.12em; color: #e6c879; }
-.bandeira { min-height: 6cqw; font-weight: 800; font-style: italic; font-size: 5.6cqw; letter-spacing: 0.02em; }
+.banco { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; font-size: 5.2cqw; letter-spacing: 0.02em; }
+.bandeira { display: block; width: 17cqw; height: 10.8cqw; }
+.bandeira svg { display: block; width: 100%; height: 100%; }
+/* cor de cada bandeira, por baixo do conteúdo */
+.face > :not(.tinta) { position: relative; z-index: 1; }
+.tinta { position: absolute; inset: 0; }
+.tinta[data-tinta="visa"] { background: radial-gradient(110% 90% at 100% 0%, rgba(120, 160, 255, 0.45), transparent 60%), linear-gradient(135deg, #1c2f7a 0%, #0c1440 55%, #20398c 100%); }
+.tinta[data-tinta="master"] { background: radial-gradient(90% 80% at 100% 0%, rgba(247, 158, 27, 0.38), transparent 60%), radial-gradient(80% 70% at 0% 100%, rgba(235, 0, 27, 0.3), transparent 60%), linear-gradient(135deg, #2c2c30 0%, #0e0e10 55%, #222226 100%); }
+.tinta[data-tinta="elo"] { background: radial-gradient(70% 60% at 100% 0%, rgba(255, 203, 5, 0.34), transparent 60%), radial-gradient(80% 70% at 0% 100%, rgba(0, 164, 224, 0.34), transparent 60%), linear-gradient(135deg, #1f1f24 0%, #0a0a0c 100%); }
+.tinta[data-tinta="amex"] { background: radial-gradient(110% 90% at 100% 0%, rgba(190, 232, 240, 0.4), transparent 60%), linear-gradient(135deg, #2a7f96 0%, #0f4355 60%, #1c6478 100%); }
+.tinta[data-tinta="hipercard"] { background: radial-gradient(110% 90% at 100% 0%, rgba(255, 130, 130, 0.35), transparent 60%), linear-gradient(135deg, #a3141d 0%, #54060c 60%, #7d0d15 100%); }
+.tinta[data-tinta="diners"] { background: radial-gradient(110% 90% at 100% 0%, rgba(160, 195, 230, 0.35), transparent 60%), linear-gradient(135deg, #2f4762 0%, #121f2e 100%); }
 .chip {
   width: 13cqw;
   height: 9.5cqw;

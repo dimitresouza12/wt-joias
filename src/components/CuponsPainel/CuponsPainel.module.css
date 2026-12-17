@@ -1,0 +1,13 @@
+/* janela do navegador: já prende o foco, fecha com Esc e escurece o fundo */
+.janela { padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); width: min(760px, calc(100vw - 2rem)); max-height: min(92svh, 820px); overflow: hidden; }
+.janela[open] { display: flex; }
+.janela::backdrop { background: rgba(15, 23, 34, 0.5); }
+.conteudo { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.2rem 0.9rem 1.4rem; border-bottom: 1px solid var(--border); }
+.titulo { margin: 0; font-family: var(--font-title); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.fechar { display: inline-grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.fechar:hover { background: rgba(var(--ink-rgb), 0.06); }
+
+@media (max-width: 640px) {
+  .janela { width: 100vw; max-width: 100vw; margin: auto 0 0 0; border-radius: 16px 16px 0 0; max-height: 92svh; border-bottom: 0; }
+}
