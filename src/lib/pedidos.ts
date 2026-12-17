@@ -6,7 +6,7 @@ import { podeTentar } from "./limite";
 import { cotarFrete, opcoesLocais, type OpcaoFrete } from "./frete";
 import { aplicarCupom } from "./cupons";
 import { consultarPagamento, pixAutomatico, pixDisponivel } from "./mp";
-import { emailEnviado, emailNovoPedidoLojista, emailPagamentoConfirmado, emailPedidoRecebido, enviarEmail, type ResumoPedido } from "./email";
+import { emailConfigurado, emailEnviado, emailNovoPedidoLojista, emailPagamentoConfirmado, emailPedidoRecebido, enviarEmail, type Email, type ResumoPedido } from "./email";
 import { cepValido, cpfValido, emailValido, soDigitos, whatsappValido } from "./util";
 
 export type Status = "aguardando_pagamento" | "pagamento_informado" | "pago" | "em_separacao" | "enviado" | "entregue" | "expirado" | "cancelado" | "reembolsado";
@@ -235,13 +235,50 @@ export async function criarPedido(e: EntradaPedido) {
     entrega: opcao.tipo === "retirada" ? "Retirada na loja" : `${opcao.nome} · ${end?.logradouro}, ${end?.numero} · ${end?.cidade}/${end?.uf}`,
     itens: pedido.itens.map((i) => ({ nome: i.produtoNome, rotulo: i.rotulo, quantidade: i.quantidade, precoCentavos: i.precoCentavos })),
   };
-  void notificarCriacao(resumo, cfg);
+  void notificarCriacao(pedido.id, resumo, cfg);
   return { id: pedido.id, numero: pedido.numero, codigo, totalCentavos: pedido.total };
 }
 
-async function notificarCriacao(r: ResumoPedido, cfg: Config) {
-  await enviarEmail({ para: r.email, ...emailPedidoRecebido(r) });
-  if (cfg.email_pedidos) await enviarEmail({ para: cfg.email_pedidos, ...emailNovoPedidoLojista(r, `${(process.env.PAINEL_URL ?? process.env.SITE_URL ?? "").replace(/\/$/, "")}/admin/pedidos`) });
+/** Envia e anota no pedido se saiu, para o lojista saber o que o cliente recebeu. */
+async function enviarAviso(pedidoId: string, oQue: string, mensagem: Email) {
+  const ok = await enviarEmail(mensagem);
+  const resultado = !emailConfigurado() ? "não saiu: o envio de e-mail não está configurado" : ok ? "enviado" : "o provedor recusou";
+  await evento(null, pedidoId, "sistema", "email", `${oQue}: ${resultado}`).catch(() => {});
+}
+
+async function notificarCriacao(pedidoId: string, r: ResumoPedido, cfg: Config) {
+  await enviarAviso(pedidoId, "Pedido recebido, para o cliente", { para: r.email, ...emailPedidoRecebido(r) });
+  if (cfg.email_pedidos) await enviarAviso(pedidoId, "Pedido novo, para a loja", { para: cfg.email_pedidos, ...emailNovoPedidoLojista(r, `${(process.env.PAINEL_URL ?? process.env.SITE_URL ?? "").replace(/\/$/, "")}/admin/pedidos`) });
+}
+
+/* ── Correção de dados pelo lojista ─────────────────────────────────────────────────────────────────────────── */
+
+export type Endereco = NonNullable<EntradaPedido["entrega"]["endereco"]>;
+
+/** Corrige contato e endereço. Itens, valores e frete não mudam por aqui: o cliente já viu (ou pagou) o total. */
+export async function editarDadosPedido(pedidoId: string, comprador: EntradaPedido["comprador"], endereco: Endereco | undefined, quem: string) {
+  const c = validarComprador(comprador);
+  const [p] = await q<Record<string, string | null>>("select * from pedidos where id = $1", [pedidoId]);
+  if (!p) throw new ErroPedido("Pedido não encontrado.", 404);
+
+  const novo: Record<string, string | null> = { comprador_nome: c.nome, comprador_cpf: c.cpf, comprador_email: c.email, comprador_whatsapp: c.whatsapp };
+  if (p.entrega_tipo !== "retirada") {
+    const e = endereco;
+    if (!e || !cepValido(e.cep) || !e.logradouro.trim() || !e.numero.trim() || !e.bairro.trim() || !e.cidade.trim() || e.uf.trim().length !== 2) {
+      throw new ErroPedido("Confira o endereço de entrega.");
+    }
+    Object.assign(novo, {
+      end_cep: soDigitos(e.cep), end_logradouro: e.logradouro.trim(), end_numero: e.numero.trim(), end_complemento: e.complemento?.trim() || null,
+      end_bairro: e.bairro.trim(), end_cidade: e.cidade.trim(), end_uf: e.uf.trim().toUpperCase(),
+    });
+  }
+
+  const NOMES: Record<string, string> = { comprador_nome: "nome", comprador_cpf: "CPF", comprador_email: "e-mail", comprador_whatsapp: "WhatsApp",
+    end_cep: "CEP", end_logradouro: "rua", end_numero: "número", end_complemento: "complemento", end_bairro: "bairro", end_cidade: "cidade", end_uf: "UF" };
+  const mudou = Object.keys(novo).filter((k) => (novo[k] ?? "") !== (p[k] ?? ""));
+  if (!mudou.length) return;
+  await q(`update pedidos set ${mudou.map((k, i) => `${k} = $${i + 2}`).join(", ")}, atualizado_em = now() where id = $1`, [pedidoId, ...mudou.map((k) => novo[k])]);
+  await evento(null, pedidoId, quem, "dados", mudou.map((k) => NOMES[k]).join(", "));
 }
 
 /* ── Estados ────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -295,8 +332,8 @@ export async function mudarStatus(pedidoId: string, para: Status, quem: string, 
     if (para === "pago") { aviso = "pago"; resumo = await resumoDe(c, pedidoId); }
     if (para === "enviado") { aviso = "enviado"; resumo = await resumoDe(c, pedidoId); }
   });
-  if (resumo && aviso === "pago") await enviarEmail({ para: (resumo as ResumoPedido).email, ...emailPagamentoConfirmado(resumo) });
-  if (resumo && aviso === "enviado") await enviarEmail({ para: (resumo as ResumoPedido).email, ...emailEnviado(resumo) });
+  if (resumo && aviso === "pago") await enviarAviso(pedidoId, "Pagamento confirmado, para o cliente", { para: (resumo as ResumoPedido).email, ...emailPagamentoConfirmado(resumo) });
+  if (resumo && aviso === "enviado") await enviarAviso(pedidoId, "Pedido enviado, para o cliente", { para: (resumo as ResumoPedido).email, ...emailEnviado(resumo) });
 }
 
 /* ── Cartão: uma cobrança por vez ───────────────────────────────────────────────────────────────────────────── */
@@ -495,4 +532,27 @@ export async function getPedidoPublico(codigo: string): Promise<PedidoPublico | 
     cartaoRecusado: p.metodo === "cartao" && p.status === "aguardando_pagamento" && ["recusado", "failed", "canceled"].includes(String(p.mp_status)),
     itens: itens.map((i) => ({ nome: i.produto_nome, rotulo: i.variacao_rotulo, quantidade: i.quantidade, precoCentavos: i.preco_centavos, foto: i.foto_url })),
   };
+}
+
+export type CompraResumo = { codigo: string; numero: number; status: Status; totalCentavos: number; criadoEm: string; itens: string; foto: string | null };
+
+/** Lista curta para "Minhas compras": só dos códigos que o aparelho do cliente já tem. */
+export async function resumoCompras(codigos: unknown): Promise<CompraResumo[]> {
+  const lista = Array.isArray(codigos) ? codigos.filter((c): c is string => typeof c === "string" && codigoValido(c)).slice(0, 20) : [];
+  if (!lista.length) return [];
+  const rows = await q<{ codigo: string; numero: number; status: Status; total_centavos: number; criado_em: string; itens: string | null; foto: string | null }>(
+    `select p.codigo, p.numero, p.status, p.total_centavos, p.criado_em,
+       (select string_agg(i.quantidade || 'x ' || i.produto_nome, ', ' order by i.produto_nome) from pedido_itens i where i.pedido_id = p.id) as itens,
+       (select i.foto_url from pedido_itens i where i.pedido_id = p.id order by i.produto_nome limit 1) as foto
+     from pedidos p where p.codigo = any($1) order by p.criado_em desc`, [lista]);
+  return rows.map((r) => ({ codigo: r.codigo, numero: r.numero, status: r.status, totalCentavos: r.total_centavos, criadoEm: new Date(r.criado_em).toISOString(), itens: r.itens ?? "", foto: r.foto }));
+}
+
+/** Recupera o endereço do pedido em outro aparelho: número do pedido mais o CPF de quem comprou. */
+export async function buscarCompra(numero: unknown, cpf: unknown): Promise<string | null> {
+  const n = Number(numero);
+  const doc = soDigitos(String(cpf ?? ""));
+  if (!Number.isInteger(n) || n < 1 || n > 2_000_000_000 || !cpfValido(doc)) return null;
+  const [p] = await q<{ codigo: string }>("select codigo from pedidos where numero = $1 and comprador_cpf = $2", [n, doc]);
+  return p?.codigo ?? null;
 }

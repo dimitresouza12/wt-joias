@@ -11,6 +11,7 @@ export default function Footer({ vendedor }: Props) {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <nav className={styles.links} aria-label="Políticas da loja">
+          <Link href="/minhas-compras" className={styles.link}>Minhas compras</Link>
           <Link href="/trocas-e-devolucoes" className={styles.link}>Trocas e devoluções</Link>
           <Link href="/privacidade" className={styles.link}>Privacidade</Link>
           <Link href="/termos" className={styles.link}>Termos de compra</Link>

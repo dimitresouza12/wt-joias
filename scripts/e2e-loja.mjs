@@ -189,16 +189,53 @@ try {
   const [est1] = await sql("select estoque from variacoes where id = $1", [vars[1].id]);
   ok(est1.estoque === 0, "estoque da variação 70 cm baixou de 2 para 0");
 
-  etapa("Painel: conferir o Pix e confirmar");
-  await ap.goto(PAINEL + `/admin/pedidos/${ped1.id}`, { waitUntil: "load" });
-  ok(await ap.getByText(/avisou que pagou o Pix/).isVisible(), "painel destaca o Pix a conferir");
-  ok(await ap.locator('img[alt="Comprovante de pagamento"]').isVisible(), "comprovante aparece para o lojista");
+  etapa("Painel: abrir o pedido em cartão na lista, conferir o Pix e confirmar");
+  await ap.goto(PAINEL + "/admin/pedidos", { waitUntil: "load" });
+  await ap.getByRole("button", { name: `Conferir pedido ${ped1.numero}` }).click();
+  const cartaoPed = ap.getByRole("dialog", { name: `Pedido #${ped1.numero}` });
+  await cartaoPed.getByText(/avisou que pagou o Pix/).waitFor({ timeout: 30000 });
+  ok(new URL(ap.url()).pathname === "/admin/pedidos", "o pedido abre em cartão, sem sair da lista");
+  ok(await cartaoPed.locator('img[alt="Comprovante de pagamento"]').isVisible(), "comprovante aparece para o lojista");
+  ok(await cartaoPed.getByText("comprador.teste@example.com").isVisible() && await cartaoPed.getByText(/Rua .*, 100/).isVisible(), "cartão mostra o que o cliente preencheu (e-mail e endereço)");
+  ok(await cartaoPed.getByText(/envio de e-mail ainda não está configurado/).isVisible(), "cartão avisa que os e-mails não estão saindo");
   await print(ap, "admin-pedido");
-  await ap.getByRole("button", { name: "Confirmar que o Pix caiu" }).click();
-  await esperarOk(ap);
+  await cartaoPed.getByRole("button", { name: "Confirmar que o Pix caiu" }).click();
+  await cartaoPed.getByText("Pedido atualizado.").waitFor({ timeout: 30000 });
   ok((await sql("select status from pedidos where id = $1", [ped1.id]))[0].status === "pago", "pedido marcado como pago");
   const mails = await sql("select assunto from emails_saida order by id desc limit 6");
   ok(mails.some((m) => /recebido/.test(m.assunto)) && mails.some((m) => /Pagamento confirmado/.test(m.assunto)), "e-mails de pedido recebido e pagamento confirmado na caixa de saída");
+  const registro = await sql("select detalhe from pedido_eventos where pedido_id = $1 and tipo = 'email'", [ped1.id]);
+  ok(registro.some((e) => /Pagamento confirmado/.test(e.detalhe)), "o pedido registra o que aconteceu com cada e-mail");
+
+  etapa("Cliente: a tela vira “pago” sozinha e vai para Minhas compras");
+  await p.getByRole("heading", { name: "Pagamento confirmado!" }).waitFor({ timeout: 30000 });
+  ok(true, "a página do pedido vira “pago” sem recarregar");
+  await p.waitForURL(/\/minhas-compras\?pago=\d+$/, { timeout: 30000 });
+  await p.getByRole("link", { name: "Acompanhar" }).waitFor({ timeout: 30000 });
+  ok(await p.getByText(`Pedido #${ped1.numero}`, { exact: true }).isVisible(), "Minhas compras lista o pedido");
+  await print(p, "minhas-compras");
+  const outroAparelho = await abrir();
+  await outroAparelho.page.goto(`${BASE}/minhas-compras`, { waitUntil: "load", timeout: 120000 });
+  await outroAparelho.page.getByText(/Nenhum pedido neste aparelho/).waitFor({ timeout: 30000 });
+  await outroAparelho.page.getByLabel("Número do pedido").fill(String(ped1.numero));
+  await outroAparelho.page.getByLabel("CPF", { exact: true }).fill("111.444.777-35");
+  await outroAparelho.page.getByRole("button", { name: "Buscar pedido" }).click();
+  await outroAparelho.page.getByText(/Não achamos um pedido/).waitFor({ timeout: 30000 });
+  ok(true, "número certo com CPF de outra pessoa não abre o pedido");
+  await outroAparelho.page.getByLabel("CPF", { exact: true }).fill(CPF_OK);
+  await outroAparelho.page.getByRole("button", { name: "Buscar pedido" }).click();
+  await outroAparelho.page.waitForURL(new RegExp(`/pedido/${codigo1}$`), { timeout: 30000 });
+  ok(true, "número do pedido + CPF recupera o pedido em outro aparelho");
+
+  etapa("Painel: corrigir dados do cliente pelo cartão");
+  await cartaoPed.getByRole("button", { name: "Editar" }).click();
+  await cartaoPed.getByLabel("Bairro").fill("Bairro Corrigido");
+  await cartaoPed.getByRole("button", { name: "Salvar dados" }).click();
+  await cartaoPed.getByText("Dados salvos.").waitFor({ timeout: 30000 });
+  const [corrigido] = await sql("select end_bairro, total_centavos from pedidos where id = $1", [ped1.id]);
+  ok(corrigido.end_bairro === "Bairro Corrigido" && corrigido.total_centavos === 30000, "endereço corrigido e o total não muda");
+  ok((await sql("select 1 from pedido_eventos where pedido_id = $1 and tipo = 'dados' and detalhe = 'bairro'", [ped1.id])).length === 1, "a correção fica no histórico");
+
   await ap.goto(PAINEL + "/admin", { waitUntil: "load" });
   await ap.locator("main").getByText(/R\$\s?300,00/).first().waitFor({ timeout: 20000 }).catch(() => {}); // a tela chega em partes
   const painelTexto = await ap.locator("main").innerText();
@@ -208,12 +245,12 @@ try {
   const csvRes = await ap.request.get(`${PAINEL}/api/admin/vendas?p=30`);
   const csv = await csvRes.text();
   ok(csvRes.status() === 200 && (csvRes.headers()["content-type"] ?? "").includes("text/csv") && csv.charCodeAt(0) === 0xfeff && csv.includes("300,00"), "planilha CSV baixa com BOM, separador ; e o valor da venda");
-  await ap.goto(PAINEL + `/admin/pedidos/${ped1.id}`, { waitUntil: "load" }); // sem o ?ok= da ação anterior
+  await ap.goto(PAINEL + `/admin/pedidos/${ped1.id}`, { waitUntil: "load" }); // o endereço direto do pedido continua valendo
   // local: sem rastreio, só marcar enviado
   await ap.getByRole("button", { name: /Marcar como saiu para entrega|Marcar como enviado/ }).click();
-  await esperarOk(ap);
+  await ap.getByText("Pedido atualizado.").waitFor({ timeout: 30000 });
   ok((await sql("select status from pedidos where id = $1", [ped1.id]))[0].status === "enviado", "pedido marcado como enviado");
-  await p.reload({ waitUntil: "load" });
+  await p.goto(`${BASE}/pedido/${codigo1}`, { waitUntil: "load" });
   await p.getByRole("heading", { name: /foi enviado/i }).waitFor({ timeout: 30000 });
   ok(true, "cliente vê “enviado” na página do pedido");
 

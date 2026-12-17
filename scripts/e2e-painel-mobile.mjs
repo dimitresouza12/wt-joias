@@ -145,6 +145,32 @@ try {
     await ctx.close();
   }
 
+  /* ── Cartão do pedido por cima da lista ─────────────────────────────────────────────────────────────────── */
+  if (ped) {
+    for (const largura of [320, 390]) {
+      etapa(`Cartão do pedido em ${largura} px`);
+      const { ctx, page } = await novoCtx(largura, 780);
+      await page.goto(PAINEL + "/admin/pedidos", { waitUntil: "load" });
+      await page.locator('ul[aria-label="Lista de pedidos"] button').first().tap();
+      const cartao = page.getByRole("dialog");
+      await cartao.getByRole("button", { name: "Editar" }).waitFor({ timeout: 30000 });
+      ok(new URL(page.url()).pathname === "/admin/pedidos", "tocar no pedido abre o cartão sem trocar de página");
+      for (const nome of ["ver", "editar"]) {
+        if (nome === "editar") await cartao.getByRole("button", { name: "Editar" }).tap();
+        const m = await medir(page);
+        ok(m.sobra <= 0 && m.vaza.length === 0, `cartão (${nome}): nada passa da borda`, m.vaza.slice(0, 5).join(" ; "));
+        ok(m.pequenos.length === 0, `cartão (${nome}): alvos de toque com 44 px ou mais`, m.pequenos.slice(0, 6).join(" ; "));
+        ok(m.zoom.length === 0, `cartão (${nome}): campos com 16 px ou mais`, m.zoom.slice(0, 4).join(" ; "));
+        const av = await axe(page);
+        ok(av.length === 0, `cartão (${nome}): acessibilidade (axe, graves e críticas)`, av.join("\n         "));
+        if (largura === 390) await print(page, `m-pedido-cartao-${nome}`);
+      }
+      await cartao.getByRole("button", { name: "Fechar" }).tap();
+      ok(!(await cartao.isVisible()), "o X fecha o cartão");
+      await ctx.close();
+    }
+  }
+
   /* ── Navegação: abas, botão Novo e menu ─────────────────────────────────────────────────────────────────── */
   etapa("Navegação pelo polegar: abas, botão Novo e menu Mais");
   const nav = await novoCtx(390, 800);

@@ -10,7 +10,8 @@ import { q, tx } from "@/lib/db";
 import { aceitarConvite, buscarConvite, cancelarConvite, criarConvite, ehPrincipal, removerAcesso } from "@/lib/convites";
 import { podeTentar } from "@/lib/limite";
 import { apagarFotoProduto } from "@/lib/arquivos";
-import { ErroPedido, mudarStatus, podeIr, salvarRastreio, type Status } from "@/lib/pedidos";
+import { ErroPedido } from "@/lib/pedidos";
+import { emailConfigurado, enviarEmail } from "@/lib/email";
 import { cepValido, emailValido, parseReais, slugify, soDigitos, parsePromo, temValor } from "@/lib/util";
 import { normalizarChave, type TipoChave } from "@/lib/pix";
 
@@ -449,35 +450,13 @@ export async function salvarConfigAction(f: FormData) {
   voltar(rota, "ok", "Configurações salvas.");
 }
 
-/* ── Pedidos ────────────────────────────────────────────────────────────────────────────────────────────── */
-
-const PARA_STATUS: Record<string, Status> = {
-  confirmar: "pago", nao_localizado: "aguardando_pagamento", separar: "em_separacao", enviar: "enviado", entregar: "entregue", cancelar: "cancelado", reembolsar: "reembolsado",
-};
-
-export async function acaoPedidoAction(f: FormData) {
+/** E-mail de verdade para o endereço que recebe os pedidos: a prova de que os avisos saem. */
+export async function testarEmailAction(): Promise<{ ok?: string; erro?: string }> {
   const a = await requireAdmin();
-  const id = texto(f, "id");
-  const acao = texto(f, "acao");
-  const destino = `/admin/pedidos/${id}`;
-  try {
-    if (acao === "rastreio") {
-      await salvarRastreio(id, texto(f, "rastreio").slice(0, 60), `admin:${a.email}`);
-      voltar(destino, "ok", "Rastreio salvo.");
-    }
-    if (acao === "nota") {
-      await q("update pedidos set observacao_admin = $2 where id = $1", [id, texto(f, "observacao").slice(0, 1000)]);
-      voltar(destino, "ok", "Anotação salva.");
-    }
-    const para = PARA_STATUS[acao];
-    if (!para) voltar(destino, "erro", "Ação desconhecida.");
-    const [p] = await q<{ status: Status }>("select status from pedidos where id = $1", [id]);
-    if (!p || !podeIr(p.status, para)) voltar(destino, "erro", "Esta ação não vale para a situação atual do pedido.");
-    await mudarStatus(id, para, `admin:${a.email}`, acao === "enviar" ? { rastreio: texto(f, "rastreio").slice(0, 60) } : {});
-  } catch (e) {
-    if (e instanceof ErroPedido) voltar(destino, "erro", e.message);
-    throw e;
-  }
-  atualizarVitrine(); // cancelar devolve estoque
-  voltar(destino, "ok", "Pedido atualizado.");
+  if (!emailConfigurado()) return { erro: "O envio de e-mail ainda não está configurado neste site." };
+  if (!podeTentar(`teste-email:${a.email}`, 3, 60_000)) return { erro: "Espere um minuto para testar de novo." };
+  const para = (await getConfig()).email_pedidos;
+  if (!para) return { erro: "Preencha o e-mail que recebe os pedidos e salve antes de testar." };
+  const saiu = await enviarEmail({ para, assunto: "Teste de e-mail · WT Joias", texto: "Se você recebeu esta mensagem, os avisos de pedido estão chegando." });
+  return saiu ? { ok: `Enviado para ${para}. Confira a caixa de entrada e o spam.` } : { erro: "O provedor recusou o envio. Confira o domínio e a chave." };
 }

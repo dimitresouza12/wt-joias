@@ -92,8 +92,12 @@ export const Vazio = ({ children }: { children: ReactNode }) => <p className={st
 
 export const css = styles;
 
-export const dataHora = (d: Date | string) =>
-  new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" });
+const PARTES_DATA = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Fortaleza" });
+/** Montada peça por peça: o servidor e o navegador separam data e hora de jeitos diferentes, e isso quebraria a hidratação. */
+export const dataHora = (d: Date | string) => {
+  const p = Object.fromEntries(PARTES_DATA.formatToParts(new Date(d)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}, ${p.hour}:${p.minute}`;
+};
 
 export const tomStatus = (s: Status): "neutro" | "ouro" | "verde" | "azul" | "vermelho" =>
   s === "pagamento_informado" ? "ouro" : s === "pago" || s === "em_separacao" ? "azul" : s === "enviado" || s === "entregue" ? "verde" : s === "aguardando_pagamento" ? "neutro" : "vermelho";

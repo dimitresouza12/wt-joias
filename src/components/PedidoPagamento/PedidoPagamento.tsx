@@ -3,16 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import CartaoForm from "@/components/CartaoForm/CartaoForm";
 import ContagemPix from "@/components/ContagemPix/ContagemPix";
+import { guardarCompra } from "@/lib/compras-cliente";
 import type { PedidoPublico, Status } from "@/lib/pedidos";
 import { brl } from "@/lib/util";
 import styles from "./PedidoPagamento.module.css";
 
 type Resposta = {
   pedido: PedidoPublico;
+  /** A loja consegue mandar e-mail? Sem isso a página não promete aviso. */
+  email: boolean;
   pix: { payload: string; qr: string; automatico: boolean } | null;
   pagamento: { pix: boolean; cartao: { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number; semJuros: number } | null } | null;
 };
@@ -36,6 +40,10 @@ const ETAPAS: { de: Status[]; rotulo: string }[] = [
   { de: ["entregue"], rotulo: "Entregue" },
 ];
 
+const PENDENTES: Status[] = ["aguardando_pagamento", "pagamento_informado"];
+/** Tempo para a pessoa ler que o pagamento caiu antes de ir para "Minhas compras". */
+const SEGUNDOS_ATE_AS_COMPRAS = 6;
+
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" });
 
 /** Acompanhamento do pedido: pagamento (Pix ou cartão), situação e rastreio. Atualiza sozinho enquanto espera o pagamento. */
@@ -56,6 +64,10 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
   // Recarrega quando "rodada" muda (a cada 6 s enquanto pendente, e depois de cada ação do cliente).
   const [rodada, setRodada] = useState(0);
   const carregar = useCallback(() => setRodada((n) => n + 1), []);
+  const router = useRouter();
+  // Só vale para quem viu o pagamento cair com a página aberta; abrir um pedido já pago não muda de tela.
+  const situacaoAnterior = useRef<Status | null>(null);
+  const [acabouDePagar, setAcabouDePagar] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -65,6 +77,10 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         if (!ativo) return;
         if (!ok) { setErro(j.erro ?? "Pedido não encontrado."); return; }
         setR(j); setErro("");
+        guardarCompra(codigo);
+        const agora = (j as Resposta).pedido.status;
+        if (situacaoAnterior.current && PENDENTES.includes(situacaoAnterior.current) && agora === "pago") setAcabouDePagar(true);
+        situacaoAnterior.current = agora;
       })
       .catch(() => { /* sem rede: tenta de novo na próxima rodada */ });
     return () => { ativo = false; };
@@ -74,8 +90,18 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
   useEffect(() => {
     if (!pendente) return;
     const id = window.setInterval(carregar, 6000);
-    return () => window.clearInterval(id);
+    // Voltando do app do banco a página confere na hora, sem esperar a próxima rodada.
+    const voltou = () => { if (document.visibilityState === "visible") carregar(); };
+    document.addEventListener("visibilitychange", voltou);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", voltou); };
   }, [pendente, carregar]);
+
+  const numeroPago = acabouDePagar ? r?.pedido.numero : undefined;
+  useEffect(() => {
+    if (!numeroPago) return;
+    const id = window.setTimeout(() => router.push(`/minhas-compras?pago=${numeroPago}`), SEGUNDOS_ATE_AS_COMPRAS * 1000);
+    return () => window.clearTimeout(id);
+  }, [numeroPago, router]);
 
   useGSAP(() => {
     gsap.fromTo(raiz.current?.querySelectorAll("[data-entra]") ?? [], { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, ease: "power3.out" });
@@ -118,12 +144,20 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
     <div ref={raiz} className={styles.pagina}>
       <p className={styles.num} data-entra>Pedido #{p.numero}</p>
       <h1 className={styles.h1} data-entra>{TITULO[p.status]}{p.status === "aguardando_pagamento" ? "" : ""}</h1>
-      {p.status === "pago" && <p className={styles.sub} data-entra>Obrigado, {p.nome}! Você receberá um e-mail a cada novidade.</p>}
+      {p.status === "pago" && <p className={styles.sub} data-entra>Obrigado, {p.nome}! {r.email ? "Você receberá um e-mail a cada novidade." : "Acompanhe o andamento em Minhas compras."}</p>}
 
       {!encerrado && (
         <ol className={styles.etapas} data-entra aria-label="Andamento do pedido">
           {ETAPAS.map((e, i) => <li key={e.rotulo} className={`${styles.etapa} ${i <= etapaAtual ? styles.etapaOn : ""}`}><span>{i < etapaAtual || p.status === "entregue" ? "✓" : i + 1}</span>{e.rotulo}</li>)}
         </ol>
+      )}
+
+      {acabouDePagar && (
+        <section className={styles.bloco} role="status">
+          <h2 className={styles.h2}>Tudo certo</h2>
+          <p>Recebemos o seu pagamento de {brl(p.totalCentavos)}. Você vai para Minhas compras em instantes.</p>
+          <Link href={`/minhas-compras?pago=${p.numero}`} className={styles.botao}>Ver minhas compras</Link>
+        </section>
       )}
 
       {/* ── Pagamento pendente ── */}
@@ -160,7 +194,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
               <button type="button" className={styles.botao} onClick={jaPaguei} disabled={enviando}>{enviando ? "Enviando…" : "Já paguei"}</button>
             </div>
           ) : (
-            <p className={styles.ok} role="status">Recebemos o seu aviso{p.comprovante ? " e o comprovante" : ""}. Assim que o Pix for conferido, você recebe um e-mail. Esta página atualiza sozinha.</p>
+            <p className={styles.ok} role="status">Recebemos o seu aviso{p.comprovante ? " e o comprovante" : ""}. {r.email ? "Assim que o Pix for conferido, você recebe um e-mail. " : ""}Esta página atualiza sozinha.</p>
           )}
           {r.pagamento?.cartao && p.status === "aguardando_pagamento" && <button type="button" className={styles.trocar} onClick={() => trocarMetodo("cartao")}>Prefiro pagar no cartão</button>}
         </section>
@@ -177,7 +211,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         <section className={styles.bloco} data-entra>
           <h2 className={styles.h2}>Pague com cartão</h2>
           {p.status === "pagamento_informado" ? (
-            <p className={styles.ok} role="status">Estamos confirmando o seu pagamento. Não precisa pagar de novo: você recebe um e-mail assim que for aprovado. Esta página atualiza sozinha.</p>
+            <p className={styles.ok} role="status">Estamos confirmando o seu pagamento. Não precisa pagar de novo{r.email ? ": você recebe um e-mail assim que for aprovado" : ""}. Esta página atualiza sozinha.</p>
           ) : r.pagamento?.cartao ? (
             <CartaoForm codigo={codigo} totalCentavos={p.totalCentavos} modo={r.pagamento.cartao.modo} publicKey={r.pagamento.cartao.publicKey}
               parcelasMax={r.pagamento.cartao.parcelasMax} semJuros={r.pagamento.cartao.semJuros} erroInicial={avisoCartao || (p.cartaoRecusado ? "O último cartão não foi aprovado. Tente outro ou pague no Pix." : "")}
@@ -231,7 +265,7 @@ export default function PedidoPagamento({ codigo, whatsapp }: { codigo: string; 
         {p.entregaTipo !== "retirada" && p.cidade && <p className={styles.nota}>Entrega em {p.cidade}/{p.uf}.</p>}
       </section>
 
-      <p className={styles.ajuda} data-entra>Dúvidas? <a href={zap} target="_blank" rel="noopener noreferrer" className={styles.link}>Fale com a gente no WhatsApp</a> · guarde este endereço para acompanhar o pedido.</p>
+      <p className={styles.ajuda} data-entra>Dúvidas? <a href={zap} target="_blank" rel="noopener noreferrer" className={styles.link}>Fale com a gente no WhatsApp</a> · <Link href="/minhas-compras" className={styles.link}>Minhas compras</Link></p>
     </div>
   );
 }

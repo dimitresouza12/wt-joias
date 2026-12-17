@@ -11,6 +11,7 @@ import Icone from "@/components/Icone/Icone";
 import { useCarrinho } from "@/context/CarrinhoContext";
 import type { OpcaoFrete } from "@/lib/frete";
 import { brl, cepValido, cpfValido, emailValido, maskCep, maskCpf, maskTel, parcelaSemJuros, soDigitos, whatsappValido } from "@/lib/util";
+import { guardarCompra } from "@/lib/compras-cliente";
 import styles from "./Checkout.module.css";
 
 type Cartao = { modo: "mp" | "sandbox"; publicKey: string | null; parcelasMax: number; semJuros: number };
@@ -181,6 +182,7 @@ export default function Checkout({ retiradaAtiva, retiradaEndereco, pix, cartao 
       });
       const j = await r.json();
       if (!r.ok) { setErroGeral(j.erro ?? "Não foi possível criar o pedido."); return; }
+      guardarCompra(j.codigo);
       if (token) await cobrar(j.codigo, token);
       limparSacola();
       router.push(`/pedido/${j.codigo}`);

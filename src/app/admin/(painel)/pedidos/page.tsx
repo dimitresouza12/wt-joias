@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Pagina, Paginacao, Selo, Vazio, css, dataHora, tomStatus } from "@/components/AdminUI/AdminUI";
+import { Pagina, Paginacao, Vazio, css } from "@/components/AdminUI/AdminUI";
+import PedidosLista from "@/components/PedidosLista/PedidosLista";
 import { q } from "@/lib/db";
 import { expirarPedidos, rotuloStatus, type Status } from "@/lib/pedidos";
-import { brl } from "@/lib/util";
 
 const POR_PAGINA = 25;
 
@@ -41,7 +41,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
      order by criado_em desc limit ${POR_PAGINA} offset ${(pagina - 1) * POR_PAGINA}`, [termo]);
 
   return (
-    <Pagina titulo="Pedidos" sub="Confira o Pix no extrato do Inter antes de confirmar o pagamento.">
+    <Pagina titulo="Pedidos" sub="Toque em um pedido para ver os dados, confirmar o pagamento e atualizar a entrega.">
       <form className={css.ferramentas} action="/admin/pedidos" role="search">
         <input name="q" defaultValue={termo} placeholder="Buscar nome ou nº" className={css.input} aria-label="Buscar pedido" enterKeyHint="search" type="search" />
         {filtro.id !== "todos" && <input type="hidden" name="s" value={filtro.id} />}
@@ -52,42 +52,11 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
         {FILTROS.map((f) => <Link key={f.id} href={endereco({ s: f.id, q: termo })} className={`${css.filtro} ${filtro.id === f.id ? css.filtroAtivo : ""}`}>{f.rotulo}</Link>)}
       </div>
       {linhas.length === 0 ? <Vazio>{termo ? "Nenhum pedido encontrado para essa busca." : "Nenhum pedido aqui."}</Vazio> : (<>
-        <ul className={`${css.lista} ${css.soCelular}`} aria-label="Lista de pedidos">
-          {linhas.map((p) => (
-            <li key={p.id}>
-              <Link className={css.cartaoLinha} href={`/admin/pedidos/${p.id}`} aria-label={`Pedido ${p.numero}, ${p.comprador_nome}, ${brl(p.total_centavos)}, ${rotuloStatus(p.status, p.metodo)}`}>
-                <span className={css.cartaoTopo}><b className={css.cartaoNumero}>#{p.numero}</b><Selo tom={tomStatus(p.status)}>{rotuloStatus(p.status, p.metodo)}</Selo></span>
-                <span className={css.cartaoCorpo}>
-                  <b className={css.cartaoNome}>{p.comprador_nome}</b>
-                  <span className={css.cartaoMeta}>
-                    <span>{p.metodo === "pix" ? "Pix" : "Cartão"}</span>
-                    <span>{p.entrega_tipo === "retirada" ? "Retirada" : p.entrega_tipo === "local" ? "Entrega local" : p.end_cidade}</span>
-                    <span>{dataHora(p.criado_em)}</span>
-                  </span>
-                </span>
-                <span className={css.cartaoValor}>{brl(p.total_centavos)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className={`${css.tabelaWrap} ${css.soDesktop}`} tabIndex={0} role="region" aria-label="Tabela de pedidos (role para os lados)">
-          <table className={css.tabela}>
-            <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Pagamento</th><th className={css.num}>Total</th><th>Situação</th><th>Data</th></tr></thead>
-            <tbody>
-              {linhas.map((p) => (
-                <tr key={p.id}>
-                  <td><Link className={css.linkLinha} href={`/admin/pedidos/${p.id}`}>#{p.numero}</Link></td>
-                  <td>{p.comprador_nome}</td>
-                  <td>{p.entrega_tipo === "retirada" ? "Retirada" : p.entrega_tipo === "local" ? "Local" : p.end_cidade}</td>
-                  <td>{p.metodo === "pix" ? "Pix" : "Cartão"}</td>
-                  <td className={css.num}>{brl(p.total_centavos)}</td>
-                  <td><Selo tom={tomStatus(p.status)}>{rotuloStatus(p.status, p.metodo)}</Selo></td>
-                  <td>{dataHora(p.criado_em)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PedidosLista linhas={linhas.map((p) => ({
+          id: p.id, numero: p.numero, nome: p.comprador_nome, metodo: p.metodo, total: p.total_centavos, status: p.status, rotulo: rotuloStatus(p.status, p.metodo),
+          entrega: p.entrega_tipo === "retirada" ? "Retirada" : p.entrega_tipo === "local" ? "Entrega local" : p.end_cidade ?? "",
+          criadoEm: new Date(p.criado_em).toISOString(), conferir: p.status === "pagamento_informado" && p.metodo === "pix",
+        }))} />
         <Paginacao pagina={pagina} total={total} porPagina={POR_PAGINA} href={(n) => endereco({ s: filtro.id, q: termo, pg: n })} />
       </>)}
     </Pagina>

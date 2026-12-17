@@ -1,0 +1,22 @@
+.cartao { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.linha { cursor: pointer; }
+.acao { text-align: right; white-space: nowrap; }
+.so { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.janela { padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); width: min(760px, calc(100vw - 2rem)); max-height: min(92svh, 900px); overflow: hidden; }
+.janela[open] { display: flex; }
+.janela::backdrop { background: rgba(15, 23, 34, 0.5); }
+.conteudo { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1.2rem 0.8rem 1.4rem; border-bottom: 1px solid var(--border); }
+.titulo { margin: 0; font-family: var(--font-title); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.sub { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.fechar { display: inline-grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.fechar:hover { background: rgba(var(--ink-rgb), 0.06); }
+.corpo { overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.4rem 1.6rem; }
+.corpo > div > section:first-of-type { border-top: 0; padding-top: 0; }
+.espera { margin: 0; padding: 2rem 0; text-align: center; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .janela { width: 100vw; max-width: 100vw; margin: auto 0 0 0; border-radius: 16px 16px 0 0; max-height: 92svh; border-bottom: 0; }
+  .corpo { padding: 0.9rem 1rem calc(1.6rem + env(safe-area-inset-bottom)); }
+}

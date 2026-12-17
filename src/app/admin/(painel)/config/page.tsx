@@ -1,5 +1,7 @@
 import { mpPronto, pixDisponivel } from "@/lib/mp";
 import ChavePix from "@/components/ChavePix/ChavePix";
+import TesteEmail from "@/components/TesteEmail/TesteEmail";
+import { emailConfigurado } from "@/lib/email";
 import { salvarConfigAction } from "@/app/admin/acoes";
 import { Ajuste, Bloco, Pagina, css } from "@/components/AdminUI/AdminUI";
 import ConfigPainel, { type AbaConfig } from "@/components/ConfigPainel/ConfigPainel";
@@ -10,6 +12,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const { ok, erro, aba } = await searchParams;
   const c = await getConfig();
   const modo = modoCartao();
+  const emailOk = emailConfigurado();
   const freteOk = !!process.env.SUPERFRETE_TOKEN || process.env.FRETE_FAKE === "1";
   const zap = c.whatsapp.replace(/^55/, "").replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
   const nota = (alerta: boolean, texto: string) => <p className={`${css.nota} ${alerta ? css.notaAlerta : ""}`}>{texto}</p>;
@@ -74,11 +77,13 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     {
       id: "loja", titulo: "Loja", icone: "loja",
       desc: "Contato, aviso de pedidos, prazo do Pix e o que aparece na vitrine.",
-      resumo: c.whatsapp ? `WhatsApp ${zap}` : "Falta o WhatsApp", alerta: !c.whatsapp,
+      resumo: !c.whatsapp ? "Falta o WhatsApp" : !emailOk ? "E-mail desligado" : `WhatsApp ${zap}`, alerta: !c.whatsapp || !emailOk,
       conteudo: (
         <Bloco titulo="Atendimento e pedidos">
           <Ajuste rotulo="WhatsApp da loja" dica="Com DDD. Usado nos botões “falar no WhatsApp”."><input name="whatsapp" defaultValue={c.whatsapp} inputMode="numeric" className={css.input} /></Ajuste>
           <Ajuste rotulo="E-mail que recebe os pedidos"><input name="email_pedidos" type="email" defaultValue={c.email_pedidos} className={css.input} /></Ajuste>
+          {nota(!emailOk, emailOk ? "Envio de e-mail configurado. Cada pedido mostra se os avisos saíram." : "O envio de e-mail ainda não está configurado: nenhum e-mail chega à loja nem ao cliente. A Otimiza Aí precisa cadastrar a chave do provedor.")}
+          {emailOk && <TesteEmail />}
           <Ajuste rotulo="Prazo para pagar o Pix (horas)" dica="Depois disso o pedido expira e as peças voltam ao estoque."><input name="prazo_pedido_horas" type="number" min={1} max={168} defaultValue={c.prazo_pedido_horas} className={css.input} /></Ajuste>
           <Ajuste rotulo="Seção de oferta" dica="Corrente + Pingente = Pulseira com 20% OFF."><span className={css.check}><input type="checkbox" name="oferta_ativa" defaultChecked={c.oferta_ativa} /> Mostrar na vitrine</span></Ajuste>
         </Bloco>

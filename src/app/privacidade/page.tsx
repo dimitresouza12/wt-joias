@@ -51,7 +51,8 @@ export default function Page() {
 
           <h2>Cookies e armazenamento</h2>
           <p>
-            Guardamos no seu aparelho apenas o conteúdo da sua sacola, para ela não se perder ao recarregar a página.
+            Guardamos no seu aparelho apenas o conteúdo da sua sacola, para ela não se perder ao recarregar a página, e o
+            endereço dos seus pedidos, para aparecerem em “Minhas compras”.
             Não usamos cookies de propaganda.
           </p>
         </>

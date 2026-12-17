@@ -1,0 +1,26 @@
+.pedido { display: flex; flex-direction: column; min-width: 0; }
+.secao { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.1rem 0; border-top: 1px solid var(--border); min-width: 0; }
+.cabSecao { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.titulo { margin: 0; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; letter-spacing: -0.005em; }
+.botoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.botoes:empty { display: none; }
+.envio { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.envio input { flex: 1 1 200px; max-width: 300px; }
+.dados { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.45rem 1.2rem; margin: 0; font-size: 0.93rem; }
+.dados dt { color: var(--muted); }
+.dados dd { margin: 0; overflow-wrap: anywhere; }
+.alertaTitulo { margin: 0; font-weight: 700; }
+.passos { margin: 0.5rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; line-height: 1.45; }
+.nota { margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--muted); }
+.falta { margin: 0; font-size: 0.9rem; line-height: 1.45; color: #9a2222; }
+.ligacao { text-decoration: underline; text-underline-offset: 3px; }
+.comprovante { display: inline-block; align-self: flex-start; max-width: 100%; }
+.comprovante img { display: block; max-width: 100%; max-height: 360px; border: 1px solid var(--border); border-radius: var(--radius); }
+.resumo { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; }
+.quem { color: var(--muted); overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .botoes > * { flex: 1 1 100%; }
+  .envio input { max-width: none; flex-basis: 100%; }
+  .envio button { flex: 1; }
+}

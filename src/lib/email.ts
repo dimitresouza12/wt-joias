@@ -7,6 +7,9 @@ import { brl } from "./util";
  */
 export type Email = { para: string; assunto: string; texto: string; html?: string };
 
+/** Sem provedor nada chega a ninguém: as telas não podem prometer e-mail, e o painel avisa. */
+export const emailConfigurado = () => !!process.env.RESEND_API_KEY;
+
 export async function enviarEmail(e: Email): Promise<boolean> {
   const chave = process.env.RESEND_API_KEY;
   try {

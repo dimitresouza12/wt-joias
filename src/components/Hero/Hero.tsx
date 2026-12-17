@@ -236,6 +236,9 @@ export default function Hero({
               )}
             </div>
           ))}
+          <div className={styles.drawerItem}>
+            <a href="/minhas-compras" className={styles.drawerLink} onClick={closeDrawer}>Minhas compras</a>
+          </div>
         </nav>
       </div>
 
@@ -258,6 +261,7 @@ export default function Hero({
           {navLinks.map((l) => (
             <a key={l.href} className={styles.navLink} href={l.href}>{l.label}</a>
           ))}
+          <a className={styles.navLink} href="/minhas-compras">Minhas compras</a>
         </nav>
 
         <div className={styles.acoes}>
