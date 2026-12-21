@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Pagina, Vazio, css } from "@/components/AdminUI/AdminUI";
 import PrecosEditor, { type ProdutoEditor } from "@/components/PrecosEditor/PrecosEditor";
+import ZerarEstoque from "@/components/ZerarEstoque/ZerarEstoque";
 import { q } from "@/lib/db";
 
 const fmt = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ","));
@@ -19,6 +20,7 @@ export default async function Precos({ searchParams }: { searchParams: Promise<{
   const filtroCat = cats.find((c) => c.slug === cat)?.slug ?? null;
   const filtro = so === "sem_preco" || so === "estoque_baixo" ? so : "";
   const termo = (busca ?? "").trim().slice(0, 60);
+  const [estoque] = await q<{ itens: number; unidades: number }>("select count(*)::int as itens, coalesce(sum(estoque), 0)::int as unidades from variacoes where estoque > 0");
 
   const linhas = await q<Linha>(
     `select p.id, p.nome, c.titulo as categoria, p.detalhe, p.descricao, p.ativo, p.especificacoes,
@@ -67,6 +69,7 @@ export default async function Precos({ searchParams }: { searchParams: Promise<{
           <PrecosEditor key={`${filtroCat}-${filtro}-${termo}`} produtos={produtos} voltar={voltar} />
         </>
       )}
+      {estoque.itens > 0 && <ZerarEstoque unidades={estoque.unidades} itens={estoque.itens} />}
     </Pagina>
   );
 }

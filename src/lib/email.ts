@@ -17,7 +17,7 @@ export async function enviarEmail(e: Email): Promise<boolean> {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "WT Joias <pedidos@wtjoias.com.br>", to: [e.para], subject: e.assunto, text: e.texto, html: e.html }),
+        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "WT Joias <pedidos@wtjoias.com.br>", to: [e.para], subject: e.assunto, text: e.texto, html: e.html, reply_to: process.env.EMAIL_REPLY_TO || undefined }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!r.ok) console.error("[email] recusado pelo provedor", r.status);

@@ -299,6 +299,15 @@ export async function apagarTodosProdutosAction(_: unknown, f: FormData): Promis
   voltar("/admin/produtos", "ok", `${total === 1 ? "1 produto apagado" : `${total} produtos apagados`}. O catálogo está vazio.`);
 }
 
+/** Põe o estoque de todas as peças em zero (virada de lote, inventário). Preços, fotos e pedidos não mudam. */
+export async function zerarEstoqueAction(_: unknown, f: FormData): Promise<{ erro?: string }> {
+  const a = await requireAdmin();
+  if (!(await confirmarSenha(a.id, String(f.get("senha") ?? "")))) return { erro: "A sua senha não confere." };
+  const zerados = (await q("update variacoes set estoque = 0 where estoque <> 0 returning id")).length;
+  atualizarVitrine();
+  voltar("/admin/precos", "ok", zerados ? `Estoque zerado em ${zerados} ${zerados === 1 ? "tamanho ou modelo" : "tamanhos e modelos"}. Todas as peças aparecem como esgotadas na loja.` : "O estoque já estava zerado.");
+}
+
 export async function duplicarProdutoAction(f: FormData) {
   await requireAdmin();
   const id = texto(f, "id");

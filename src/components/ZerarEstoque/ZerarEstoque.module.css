@@ -1,0 +1,18 @@
+.zona { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.titulo { margin: 0; font-family: var(--font-title); font-size: 1rem; font-weight: 700; color: var(--ink); }
+.texto { margin: 0.3rem 0 0; font-size: 0.88rem; color: var(--muted); line-height: 1.45; max-width: 60ch; }
+.abrir, .confirmar { min-height: 44px; padding: 0 1.1rem; border-radius: var(--radius); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.abrir { background: var(--surface); border: 1px solid rgba(180, 40, 40, 0.4); color: #9a2222; }
+.abrir:hover { background: rgba(180, 40, 40, 0.07); }
+.confirmar { background: #9a2222; border: 1px solid #9a2222; color: #fff; }
+.confirmar:disabled { opacity: 0.6; cursor: default; }
+
+.janela { margin: auto; padding: 0; width: min(440px, calc(100vw - 2rem)); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); }
+.janela::backdrop { background: rgba(15, 23, 34, 0.5); }
+.form { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.4rem; }
+.campo { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.84rem; font-weight: 600; }
+.input { width: 100%; min-height: 44px; padding: 0.5rem 0.7rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--ink); font: inherit; font-size: 1rem; }
+.input:focus-visible { outline: none; border-color: var(--gold-fill); box-shadow: 0 0 0 1px var(--gold-fill); }
+.erro { margin: 0; font-size: 0.88rem; font-weight: 600; color: #9a2222; }
+.acoes { display: flex; justify-content: flex-end; gap: 0.6rem; }
+@media (max-width: 560px) { .acoes > * { flex: 1; } .abrir { width: 100%; } }
