@@ -32,7 +32,14 @@ const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
 const sql = async (q, p = []) => (await db.query(q, p)).rows;
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+// Navegador: E2E_BROWSER (ex.: chrome) tem prioridade; senão tenta Edge e depois Chrome.
+async function lancarNavegador() {
+  for (const channel of [process.env.E2E_BROWSER, "msedge", "chrome"].filter(Boolean)) {
+    try { return await chromium.launch({ channel, headless: true }); } catch { /* tenta o próximo */ }
+  }
+  throw new Error("Nenhum navegador encontrado (Edge ou Chrome). Instale um ou defina E2E_BROWSER.");
+}
+const browser = await lancarNavegador();
 const erros = [];
 const novoCtx = async (largura, altura = 800) => {
   const ctx = await browser.newContext({
@@ -85,6 +92,7 @@ const medir = (page) => page.evaluate(() => {
 });
 
 const axe = async (page) => {
+  await page.waitForTimeout(2000); // as entradas em GSAP (fade) precisam terminar, senão o contraste é medido pela metade
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
@@ -263,7 +271,7 @@ try {
   ok(await salvar.isDisabled(), "Salvar começa desligado (nada mudou)");
   await e.getByRole("button", { name: `Mais um` }).first().tap();
   await e.getByRole("button", { name: `Mais um` }).first().tap();
-  await e.getByLabel(new RegExp(`Preço de ${NOME}`)).fill("139,90");
+  await e.locator("main").getByLabel(new RegExp(`Preço de ${NOME}`)).fill("139,90");
   ok(await salvar.isEnabled(), "Salvar liga ao mudar");
   const livre2 = await salvar.evaluate((el) => { const b = el.getBoundingClientRect(); const topo = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el === topo || el.contains(topo); });
   ok(livre2, "barra de salvar acima da barra de abas e livre para o toque");

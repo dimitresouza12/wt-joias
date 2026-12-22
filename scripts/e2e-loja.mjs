@@ -27,12 +27,26 @@ let falhas = 0, passos = 0;
 const ok = (cond, msg) => { passos++; if (cond) console.log("  ok  ", msg); else { falhas++; console.log("  FALHOU", msg); } };
 const etapa = (t) => console.log(`\n== ${t}`);
 
+async function lancarNavegador() {
+  for (const channel of [process.env.E2E_BROWSER, "msedge", "chrome"].filter(Boolean)) {
+    try { return await chromium.launch({ channel, headless: true }); } catch { /* tenta o próximo */ }
+  }
+  throw new Error("Nenhum navegador encontrado (Edge ou Chrome). Instale um ou defina E2E_BROWSER.");
+}
+
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
 const sql = async (q, p = []) => (await db.query(q, p)).rows;
+// Chave Pix: usa a que já está cadastrada; se não houver, cadastra uma de teste e remove no fim.
+const chavePixAntes = String((await sql("select valor from config where chave = 'pix_chave'"))[0]?.valor ?? "");
+const chavePixTeste = !chavePixAntes;
+if (chavePixTeste) await sql("insert into config (chave, valor) values ('pix_chave', '\"+5588999990000\"'::jsonb), ('pix_tipo', '\"telefone\"'::jsonb) on conflict (chave) do update set valor = excluded.valor");
+const chavePixDigitos = (chavePixAntes || "+5588999990000").replace(/\D/g, "");
+const chavePixEsperada = "+" + (chavePixDigitos.startsWith("55") && chavePixDigitos.length > 11 ? chavePixDigitos : "55" + chavePixDigitos);
 const emailsAntes = Number((await sql("select coalesce(max(id),0) as m from emails_saida"))[0].m);
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+// Navegador: E2E_BROWSER (ex.: chrome) tem prioridade; senão tenta Edge e depois Chrome.
+const browser = await lancarNavegador();
 const erros = [];
 const paginas = [];
 const abrir = async (opts = {}) => {
@@ -79,12 +93,12 @@ try {
 
   etapa("Painel: produto novo com foto, duas variações e ficha técnica");
   await ap.goto(PAINEL + "/admin/produtos/novo", { waitUntil: "load" });
-  await ap.getByPlaceholder("Ex.: Cordão Cartier 5mm").fill(NOME);
+  await ap.locator("main").getByPlaceholder("Ex.: Cordão Cartier 5mm").fill(NOME);
   await ap.locator("select").first().selectOption({ label: "DEDEIRAS" });
   await ap.locator('input[type="file"]').setInputFiles(FOTO);
   await ap.waitForSelector('ul img[src^="/api/fotos/"]', { timeout: 30000 });
   ok(true, "foto enviada e exibida no formulário");
-  ok((await ap.locator('aside[aria-label="Prévia na loja"]').innerText()).toUpperCase().includes(NOME.toUpperCase()), "a prévia do formulário mostra o nome digitado");
+  ok((await ap.locator('main aside[aria-label="Prévia na loja"]').innerText()).toUpperCase().includes(NOME.toUpperCase()), "a prévia do formulário mostra o nome digitado");
   await ap.getByPlaceholder("Conte o que torna esta peça especial: acabamento, fecho, ocasião…").fill("Cordão de teste automático.");
   const rot = ap.getByPlaceholder("60 cm");
   await rot.first().fill("60 cm");
@@ -109,12 +123,12 @@ try {
 
   etapa("Painel: preço em massa");
   await ap.goto(PAINEL + "/admin/precos?cat=catalogo-correntes-4mm", { waitUntil: "load" });
-  const preco0 = ap.locator('input[name^="preco_"]').nth(0);
-  const estoque0 = ap.locator('input[name^="estoque_"]').nth(0);
+  const preco0 = ap.locator('main input[name^="preco_"]').nth(0);
+  const estoque0 = ap.locator('main input[name^="estoque_"]').nth(0);
   const idLinha0 = (await preco0.getAttribute("name")).replace("preco_", "");
   await preco0.fill("89,90");
   await estoque0.fill("1");
-  ok(await ap.locator('aside[aria-label="Prévia na loja"]').innerText().then((t) => /R\$\s?89,90/.test(t)), "a prévia do site mostra o preço novo enquanto se digita");
+  ok(await ap.locator('main aside[aria-label="Prévia na loja"]').innerText().then((t) => /R\$\s?89,90/.test(t)), "a prévia do site mostra o preço novo enquanto se digita");
   await ap.click('button:has-text("Salvar e publicar na loja")');
   await esperarOk(ap);
   const [l0] = await sql("select preco_centavos, estoque from variacoes where id = $1", [idLinha0]);
@@ -176,7 +190,7 @@ try {
   await p.getByRole("heading", { name: "Pague com Pix" }).waitFor({ timeout: 30000 });
   const copia = await p.locator("code").first().innerText();
   ok(copia.includes("br.gov.bcb.pix") && copia.includes("5406300.00"), "Pix copia e cola traz o valor R$ 300,00");
-  ok(copia.includes("+5588994068397"), "chave Pix (telefone) normalizada com +55");
+  ok(copia.includes(chavePixEsperada), "chave Pix (telefone) normalizada com +55");
   await print(p, "pedido-pix");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await p.locator('input[type="file"]').setInputFiles({ name: "comprovante.png", mimeType: "image/png", buffer: png });
@@ -362,6 +376,7 @@ try {
     // Todos os e-mails gerados durante o teste (inclusive o aviso ao lojista) e os comprovantes enviados.
     await sql("delete from emails_saida where id > $1", [emailsAntes]);
     fs.rmSync(path.join(ROOT, env.UPLOAD_DIR ?? ".data/uploads", "comprovantes"), { recursive: true, force: true });
+    if (chavePixTeste) await sql("delete from config where chave in ('pix_chave', 'pix_tipo')");
   } catch (e) { console.log("limpeza:", e.message); }
   await db.end();
   await browser.close();
