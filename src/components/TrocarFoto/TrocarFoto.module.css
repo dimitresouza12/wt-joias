@@ -10,11 +10,11 @@
   background: var(--gold-fill); color: var(--on-gold); border-top-left-radius: 14px;
 }
 .botao[data-estado="enviando"] { opacity: 0.6; cursor: progress; }
-.botao:focus-within { outline: 3px solid #7a5a14; outline-offset: -3px; }
+.botao:focus-within { outline: 3px solid var(--gold); outline-offset: -3px; }
 .botao:active { filter: brightness(0.92); }
 .arquivo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .so { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.msg { margin: 0; min-height: 0; font-size: 0.8rem; font-weight: 600; color: #14532d; }
+.msg { margin: 0; min-height: 0; font-size: 0.8rem; font-weight: 600; color: var(--ok); }
 .msg:empty { display: none; }
-.erro { color: #9a2222; }
+.erro { color: var(--erro); }

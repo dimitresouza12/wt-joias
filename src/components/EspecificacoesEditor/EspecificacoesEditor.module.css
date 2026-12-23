@@ -14,7 +14,7 @@
   .linha .campo:nth-child(2) { grid-column: 1; grid-row: 2; }
   .linha .remover { grid-column: 2; grid-row: 2; }
 }
-.pela .input { border-color: #b8913d; }
+.pela .input { border-color: var(--gold-borda); }
 
 .campo { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .rot { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
@@ -23,10 +23,10 @@
 .input:hover { border-color: rgba(var(--ink-rgb), 0.3); }
 .input:focus-visible { outline: none; border-color: var(--gold-fill); box-shadow: 0 0 0 1px var(--gold-fill); }
 
-.remover { display: inline-grid; place-items: center; width: 44px; height: 44px; background: none; border: 1px solid var(--border-strong); border-radius: var(--radius); color: #9a2222; cursor: pointer; }
-.remover:hover { background: rgba(180, 40, 40, 0.07); border-color: rgba(180, 40, 40, 0.4); }
+.remover { display: inline-grid; place-items: center; width: 44px; height: 44px; background: none; border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--erro); cursor: pointer; }
+.remover:hover { background: rgba(var(--erro-rgb), 0.07); border-color: rgba(var(--erro-rgb), 0.4); }
 
-.aviso { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #7d5d16; }
+.aviso { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--gold); }
 
 .acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.9rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }

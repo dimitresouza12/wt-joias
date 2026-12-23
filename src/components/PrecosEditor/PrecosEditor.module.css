@@ -18,9 +18,9 @@
 
 .selo { flex-shrink: 0; padding: 0.22rem 0.65rem; border-radius: 999px; border: 1px solid; font-size: 0.76rem; font-weight: 600; }
 .seloCinza { background: rgba(var(--ink-rgb), 0.05); border-color: var(--border); color: rgba(var(--ink-rgb), 0.72); }
-.seloVerde { background: rgba(35, 130, 76, 0.1); border-color: rgba(35, 130, 76, 0.32); color: #1c6b3e; }
-.seloOuro { background: rgba(201, 162, 76, 0.18); border-color: rgba(201, 162, 76, 0.7); color: #6b4d0e; }
-.seloVermelho { background: rgba(180, 40, 40, 0.08); border-color: rgba(180, 40, 40, 0.3); color: #9a2222; }
+.seloVerde { background: rgba(var(--ok-rgb), 0.1); border-color: rgba(var(--ok-rgb), 0.32); color: var(--ok); }
+.seloOuro { background: rgba(201, 162, 76, 0.18); border-color: rgba(201, 162, 76, 0.7); color: var(--gold-forte); }
+.seloVermelho { background: rgba(var(--erro-rgb), 0.08); border-color: rgba(var(--erro-rgb), 0.3); color: var(--erro); }
 
 .linhas { display: flex; flex-direction: column; }
 .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.7rem 0; border-top: 1px solid var(--border); align-items: end; }
@@ -45,7 +45,7 @@
 
 .input { width: 100%; min-height: 42px; padding: 0.4rem 0.7rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--ink); font: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
 .input:focus-visible { outline: none; border-color: var(--gold-fill); box-shadow: 0 0 0 1px var(--gold-fill); }
-.erro { border-color: #b02a2a; background: rgba(180, 40, 40, 0.07); }
+.erro { border-color: var(--erro-borda); background: rgba(var(--erro-rgb), 0.07); }
 
 .passo { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); overflow: hidden; width: 100%; max-width: 160px; }
 .passo button { width: 40px; height: 42px; display: grid; place-items: center; flex-shrink: 0; color: var(--ink); }
@@ -61,7 +61,7 @@
 }
 .previaTitulo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.8rem; font-family: var(--font-title); font-size: 0.95rem; font-weight: 700; color: var(--ink); }
 
-.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.7rem clamp(0.9rem, 3vw, 2rem); background: #171a20; border-top: 1px solid #000; color: #efe6d2; }
+.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.7rem clamp(0.9rem, 3vw, 2rem); background: #171a20; border-top: 1px solid var(--border-strong); color: #efe6d2; }
 /* Celular: a barra de salvar fica logo acima da barra de abas, nunca escondida atrás dela */
 @media (max-width: 1023px) {
   .barra { bottom: calc(72px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
@@ -83,7 +83,7 @@
 .previaBtn:hover, .descartar:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
 .descartar:disabled { opacity: 0.4; cursor: default; }
 @media (min-width: 1180px) { .previaBtn { display: none; } }
-.salvar { min-height: 44px; padding: 0 1.4rem; border-radius: var(--radius); background: var(--gold-fill); border: 1px solid #b8913d; color: var(--on-gold); font-size: 0.92rem; font-weight: 700; }
+.salvar { min-height: 44px; padding: 0 1.4rem; border-radius: var(--radius); background: var(--gold-fill); border: 1px solid var(--gold-borda); color: var(--on-gold); font-size: 0.92rem; font-weight: 700; }
 .salvar:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
 .sheet { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 34, 0.5); }

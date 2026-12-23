@@ -14,8 +14,8 @@
 
 .rodape { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-height: 22px; }
 .delta { display: inline-flex; align-items: center; gap: 0.1rem; font-size: 0.82rem; font-weight: 600; }
-.sobe { color: #1c6b3e; }
-.desce { color: #9a2222; }
+.sobe { color: var(--ok); }
+.desce { color: var(--erro); }
 .estavel { color: var(--muted); }
 .detalhe { font-size: 0.82rem; color: var(--muted); }
 

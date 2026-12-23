@@ -7,19 +7,20 @@ import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 import { sairAction } from "@/app/admin/acoes";
 import Icone, { type NomeIcone } from "@/components/Icone/Icone";
+import TemaToggle from "@/components/TemaToggle/TemaToggle";
 import styles from "./PainelShell.module.css";
 
 type Item = { href: string; rotulo: string; icone: NomeIcone; badge?: number };
 type Grupo = { titulo: string; itens: Item[] };
 
-type Props = { email: string; nome: string; principal: boolean; aConferir: number; aEnviar: number; lojaUrl: string; children: React.ReactNode };
+type Props = { email: string; nome: string; principal: boolean; aConferir: number; aEnviar: number; lojaUrl: string; tema: "claro" | "escuro"; children: React.ReactNode };
 
 /**
  * Moldura do painel.
  * Computador: menu lateral fixo. Celular: barra de abas embaixo (o polegar alcança tudo), botão "+ Novo" no centro para
  * cadastrar produto com a câmera, e o menu completo numa gaveta ("Mais").
  */
-export default function PainelShell({ email, nome, principal, aConferir, aEnviar, lojaUrl, children }: Props) {
+export default function PainelShell({ email, nome, principal, aConferir, aEnviar, lojaUrl, tema, children }: Props) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   // Ao tocar num item, ele já aparece selecionado: a tela nova chega do servidor logo depois (nunca parece parado).
@@ -142,6 +143,7 @@ export default function PainelShell({ email, nome, principal, aConferir, aEnviar
             </Link>
           )}
           <a href={lojaUrl} target="_blank" rel="noopener noreferrer" className={styles.lojaTopo} aria-label="Ver a loja"><Icone nome="loja" tamanho={20} /><span>Ver a loja</span></a>
+          <TemaToggle inicial={tema} />
         </header>
         <main id="conteudo" className={styles.principal} tabIndex={-1}>{children}</main>
       </div>

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import PainelShell from "@/components/PainelShell/PainelShell";
 import { requireAdmin } from "@/lib/auth";
 import { ehPrincipal } from "@/lib/convites";
@@ -13,5 +14,6 @@ export default async function PainelLayout({ children }: { children: React.React
               (count(*) filter (where status in ('pago','em_separacao')))::int as "aEnviar" from pedidos`),
   ]);
   const lojaUrl = process.env.SITE_URL ?? "/";
-  return <PainelShell email={admin.email} nome={admin.nome} principal={principal} aConferir={aConferir} aEnviar={aEnviar} lojaUrl={lojaUrl}>{children}</PainelShell>;
+  const tema = (await cookies()).get("wt_painel_tema")?.value === "escuro" ? "escuro" : "claro";
+  return <PainelShell email={admin.email} nome={admin.nome} principal={principal} aConferir={aConferir} aEnviar={aEnviar} lojaUrl={lojaUrl} tema={tema}>{children}</PainelShell>;
 }

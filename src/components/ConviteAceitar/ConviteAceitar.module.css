@@ -1,2 +1,2 @@
 .form { display: flex; flex-direction: column; gap: 0.9rem; }
-.erro { margin: 0; font-size: 0.88rem; color: #9a2222; }
+.erro { margin: 0; font-size: 0.88rem; color: var(--erro); }

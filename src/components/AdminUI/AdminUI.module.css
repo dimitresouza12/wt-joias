@@ -48,8 +48,8 @@
   border: 1px solid;
 }
 
-.avisoOk { background: rgba(35, 130, 76, 0.09); border-color: rgba(35, 130, 76, 0.3); color: #1c6b3e; }
-.avisoErro { background: rgba(180, 40, 40, 0.07); border-color: rgba(180, 40, 40, 0.3); color: #9a2222; }
+.avisoOk { background: rgba(var(--ok-rgb), 0.09); border-color: rgba(var(--ok-rgb), 0.3); color: var(--ok); }
+.avisoErro { background: rgba(var(--erro-rgb), 0.07); border-color: rgba(var(--erro-rgb), 0.3); color: var(--erro); }
 
 /* ── Cartão e seções ── */
 .cartao {
@@ -91,7 +91,7 @@
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .grupoCampos { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .nota { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
-.notaAlerta { color: #9a2222; }
+.notaAlerta { color: var(--erro); }
 
 .campo { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
 .rotulo { font-size: 0.84rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.82); }
@@ -111,10 +111,10 @@
 }
 
 .selo_neutro { background: rgba(var(--ink-rgb), 0.05); border-color: var(--border); color: rgba(var(--ink-rgb), 0.72); }
-.selo_ouro { background: rgba(201, 162, 76, 0.18); border-color: rgba(201, 162, 76, 0.7); color: #6b4d0e; }
-.selo_verde { background: rgba(35, 130, 76, 0.1); border-color: rgba(35, 130, 76, 0.32); color: #1c6b3e; }
-.selo_azul { background: rgba(62, 91, 196, 0.09); border-color: rgba(62, 91, 196, 0.3); color: #2f4aa8; }
-.selo_vermelho { background: rgba(180, 40, 40, 0.08); border-color: rgba(180, 40, 40, 0.3); color: #9a2222; }
+.selo_ouro { background: rgba(201, 162, 76, 0.18); border-color: rgba(201, 162, 76, 0.7); color: var(--gold-forte); }
+.selo_verde { background: rgba(var(--ok-rgb), 0.1); border-color: rgba(var(--ok-rgb), 0.32); color: var(--ok); }
+.selo_azul { background: rgba(var(--info-rgb), 0.09); border-color: rgba(var(--info-rgb), 0.3); color: var(--info); }
+.selo_vermelho { background: rgba(var(--erro-rgb), 0.08); border-color: rgba(var(--erro-rgb), 0.3); color: var(--erro); }
 
 .vazio {
   text-align: center;
@@ -151,7 +151,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
 .input::placeholder { color: rgba(var(--ink-rgb), 0.4); }
 
 .check { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; font-size: 0.94rem; cursor: pointer; }
-.check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #a5802f; }
+.check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--gold-check); }
 
 .botao, .botaoSec, .botaoPerigo {
   display: inline-flex;
@@ -171,12 +171,12 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
   transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.botao { background: var(--gold-fill); border-color: #b8913d; color: var(--on-gold); }
-.botao:hover { background: #bf9843; }
+.botao { background: var(--gold-fill); border-color: var(--gold-borda); color: var(--on-gold); }
+.botao:hover { background: var(--gold-hover); }
 .botaoSec { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
 .botaoSec:hover { background: var(--surface2); }
-.botaoPerigo { background: var(--surface); border-color: rgba(180, 40, 40, 0.4); color: #9a2222; }
-.botaoPerigo:hover { background: rgba(180, 40, 40, 0.07); }
+.botaoPerigo { background: var(--surface); border-color: rgba(var(--erro-rgb), 0.4); color: var(--erro); }
+.botaoPerigo:hover { background: rgba(var(--erro-rgb), 0.07); }
 .botao:disabled, .botaoSec:disabled { opacity: 0.55; cursor: not-allowed; }
 
 @media (min-width: 1024px) and (pointer: fine) {
@@ -212,7 +212,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
   font-size: 0.86rem; font-weight: 500; color: rgba(var(--ink-rgb), 0.8); background: var(--surface); transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 .filtro:hover { background: var(--surface2); }
-.filtroAtivo, .filtroAtivo:hover { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.filtroAtivo, .filtroAtivo:hover { background: var(--ink); border-color: var(--ink); color: var(--on-ink); font-weight: 600; }
 @media (min-width: 1024px) and (pointer: fine) { .filtro { min-height: 38px; padding: 0.3rem 0.95rem; } }
 
 .paginacao { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; flex-wrap: wrap; margin-top: 1.1rem; }

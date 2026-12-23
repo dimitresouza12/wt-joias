@@ -7,7 +7,7 @@
 .campo > span { font-size: 0.84rem; font-weight: 600; }
 .campo small { font-size: 0.8rem; color: var(--muted); }
 .opcao { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer; }
-.opcao input, .peca input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #a5802f; }
+.opcao input, .peca input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--gold-check); }
 .vale { display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding: 0.5rem 1rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
 .vale legend { padding: 0 0.35rem; font-weight: 700; }
 .pecas { align-self: stretch; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.5rem; }
