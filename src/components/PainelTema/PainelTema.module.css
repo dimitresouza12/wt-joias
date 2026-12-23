@@ -15,6 +15,27 @@
   --gold-fill: #c9a24c;
   --on-gold: #16130f;
   --gold-dim: rgba(122, 90, 20, 0.25);
+  --gold-forte: #6b4d0e;
+  --gold-borda: #b8913d;
+  --gold-hover: #bf9843;
+  --gold-check: #a5802f;
+
+  /* Estados: texto e fundos translúcidos (o tom muda no escuro para continuar legível) */
+  --erro: #9a2222;
+  --erro-rgb: 180, 40, 40;
+  --erro-borda: #b02a2a;
+  --erro-botao: #9a2222;
+  --ok: #1c6b3e;
+  --ok-rgb: 35, 130, 76;
+  --info-rgb: 62, 91, 196;
+  --info: #2f4aa8;
+  --serie-2: #2a2620;
+
+  /* Texto sobre fundo "tinta" (botão ou aba ativa: escura no claro, clara no escuro) */
+  --on-ink: #ffffff;
+  --on-ink-rgb: 255, 255, 255;
+  --alerta-sobre-ink: #ffb4a8;
+  color-scheme: light;
 
   /* Forma e profundidade (um só vocabulário para o painel inteiro) */
   --radius-sm: 6px;
@@ -33,9 +54,47 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Modo escuro: preto quente com texto champagne. O ouro sobe de tom para manter o contraste sobre o preto */
+.tema[data-tema="escuro"] {
+  --bg: #0d0c0a;
+  --surface: #161411;
+  --surface2: #201d18;
+  --ink: #f2ebdc;
+  --ink-rgb: 242, 235, 220;
+  --muted: rgba(242, 235, 220, 0.66);
+  --border: rgba(242, 235, 220, 0.1);
+  --border-strong: rgba(242, 235, 220, 0.2);
+
+  --gold: #d9b45c;
+  --gold-soft: #c9a24c;
+  --gold-fill: #c9a24c;
+  --on-gold: #16130f;
+  --gold-dim: rgba(217, 180, 92, 0.3);
+  --gold-forte: #e6c879;
+  --gold-borda: #b8913d;
+  --gold-hover: #d4ae58;
+  --gold-check: #c9a24c;
+
+  --erro: #f08a84;
+  --erro-rgb: 240, 110, 100;
+  --erro-borda: #e0746d;
+  --erro-botao: #9a2222;
+  --ok: #6fcf97;
+  --ok-rgb: 90, 200, 140;
+  --info-rgb: 130, 160, 255;
+  --info: #9db4ff;
+  --serie-2: #8aa3d8;
+
+  --on-ink: #0d0c0a;
+  --on-ink-rgb: 13, 12, 10;
+  --alerta-sobre-ink: #9a2222;
+  --shadow: 0 0 0 transparent;
+  color-scheme: dark;
+}
+
 /* Foco sempre visível para quem navega por teclado ou leitor de tela */
 .tema :focus-visible {
-  outline: 2px solid #7a5a14;
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 

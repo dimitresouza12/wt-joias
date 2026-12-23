@@ -20,6 +20,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const dias = [7, 30, 90].includes(Number(p)) ? Number(p) : 30;
   const [d, cfg] = await Promise.all([getDashboard(dias), getConfig()]);
   const r = d.resumo;
+  const deltaReceita = variacao(r.receita, r.receitaAnterior);
   const hoje = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Fortaleza" }).format(new Date());
 
   const pendencias: { texto: string; href: string }[] = [];
@@ -54,7 +55,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       <section className={styles.kpis} aria-label="Indicadores">
-        <KpiCard destaque icone="vendas" rotulo="Faturamento" valor={brl(r.receita)} delta={variacao(r.receita, r.receitaAnterior)} detalhe={`vs. ${dias} dias antes`} />
         <KpiCard icone="pedidos" rotulo="Pedidos pagos" valor={String(r.pedidos)} delta={variacao(r.pedidos, r.pedidosAnterior)} detalhe={`vs. ${dias} dias antes`} />
         <KpiCard icone="cartao" rotulo="Ticket médio" valor={brl(r.ticketMedio)} delta={variacao(r.ticketMedio, r.ticketAnterior)} detalhe="por pedido" />
         <KpiCard icone="produtos" rotulo="Peças vendidas" valor={String(r.itens)} detalhe={r.pedidos ? `${(r.itens / r.pedidos).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por pedido` : "no período"} />
@@ -77,7 +77,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       <section className={`${styles.painel} ${styles.grafico}`}>
         <header className={styles.painelCab}>
-          <div><h2 className={styles.h2}>Faturamento por dia</h2><p className={styles.sub}>Pedidos com pagamento confirmado, nos últimos {dias} dias.</p></div>
+          <div>
+            <h2 className={styles.h2}>Faturamento</h2>
+            <p className={styles.total}>
+              <b>{brl(r.receita)}</b>
+              {deltaReceita !== undefined && (
+                <span className={`${styles.chip} ${deltaReceita != null && deltaReceita > 0.05 ? styles.chipSobe : deltaReceita != null && deltaReceita < -0.05 ? styles.chipDesce : ""}`}>
+                  {deltaReceita != null && deltaReceita > 0.05 && <Icone nome="alta" tamanho={14} />}
+                  {deltaReceita != null && deltaReceita < -0.05 && <Icone nome="baixa" tamanho={14} />}
+                  {deltaReceita === null ? "novo" : `${Math.abs(deltaReceita).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`}
+                </span>
+              )}
+            </p>
+            <p className={styles.sub}>Últimos {dias} dias, com pagamento confirmado. Comparado aos {dias} dias antes.</p>
+          </div>
           <Link href={`/admin/vendas?p=${dias}`} className={styles.link}>Ver relatório de vendas →</Link>
         </header>
         <GraficoVendas serie={d.serie} />
@@ -93,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className={styles.painel}>
           <h2 className={styles.h2}>Forma de pagamento</h2>
           <p className={styles.sub}>Como os clientes estão pagando.</p>
-          <RoscaPagamento fatias={d.porMetodo} />
+          <div className={styles.miolo}><RoscaPagamento fatias={d.porMetodo} /></div>
         </section>
         <section className={styles.painel}>
           <header className={styles.painelCab}>
@@ -101,7 +114,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </header>
           {d.estoqueBaixo.length === 0 ? <p className={styles.vazio}>Nada com estoque baixo.</p> : (
             <ul className={styles.estoque}>
-              {d.estoqueBaixo.map((e) => (
+              {d.estoqueBaixo.slice(0, 6).map((e) => (
                 <li key={e.id}>
                   <span className={styles.estNome}><b>{e.produto}</b><small>{e.rotulo}</small></span>
                   <span className={`${styles.estQtd} ${e.estoque === 0 ? styles.zero : ""}`}>{e.estoque === 0 ? "esgotado" : `${e.estoque} un.`}</span>
@@ -109,7 +122,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               ))}
             </ul>
           )}
-          <Link href="/admin/precos?so=estoque_baixo" className={styles.botao}>Ajustar estoque</Link>
+          <Link href="/admin/precos?so=estoque_baixo" className={styles.botao}>{d.estoqueBaixo.length > 6 ? "Ver todas e ajustar estoque" : "Ajustar estoque"}</Link>
         </section>
       </div>
 

@@ -34,6 +34,8 @@ const D: Record<string, React.ReactNode> = {
   pessoas: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5c.4-3.4 3-5.5 6-5.5s5.6 2.1 6 5.5" /><path d="M16 5.6a3.2 3.2 0 0 1 0 5.8" /><path d="M17.5 14.3c2 .6 3.2 2.3 3.5 5.2" /></>,
   lapis: <><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z" /><path d="m14 7 3 3" /></>,
   galeria: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5L20 16" /></>,
+  sol: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" /></>,
+  lua: <><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" /></>,
 };
 
 export type NomeIcone = keyof typeof D;

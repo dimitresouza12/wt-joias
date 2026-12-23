@@ -11,4 +11,4 @@
 .quem small { font-size: 0.78rem; }
 .form, .link { display: flex; flex-direction: column; gap: 0.8rem; }
 .link { padding-top: 1rem; border-top: 1px solid var(--border); }
-.erro { margin: 0; font-size: 0.88rem; color: #9a2222; }
+.erro { margin: 0; font-size: 0.88rem; color: var(--erro); }

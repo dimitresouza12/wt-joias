@@ -25,11 +25,11 @@
 .olho { position: absolute; right: 4px; top: 3px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
 .olho:hover, .olho[aria-pressed="true"] { color: var(--gold); }
 
-.botao { min-height: 52px; margin-top: 0.3rem; background: var(--gold-fill); color: var(--on-gold); border: 1px solid #b8913d; border-radius: var(--radius); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
-.botao:hover:not(:disabled) { background: #bf9843; }
+.botao { min-height: 52px; margin-top: 0.3rem; background: var(--gold-fill); color: var(--on-gold); border: 1px solid var(--gold-borda); border-radius: var(--radius); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.botao:hover:not(:disabled) { background: var(--gold-hover); }
 .botao:disabled { opacity: 0.65; cursor: wait; }
 .nota { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
 
 .erro, .ok { margin: 0; padding: 0.75rem 0.95rem; border-radius: 8px; font-size: 0.88rem; border: 1px solid; }
-.erro { background: rgba(180, 40, 40, 0.09); border-color: rgba(180, 40, 40, 0.35); color: #9a2222; }
-.ok { background: rgba(35, 130, 76, 0.1); border-color: rgba(35, 130, 76, 0.35); color: #1c6b3e; }
+.erro { background: rgba(var(--erro-rgb), 0.09); border-color: rgba(var(--erro-rgb), 0.35); color: var(--erro); }
+.ok { background: rgba(var(--ok-rgb), 0.1); border-color: rgba(var(--ok-rgb), 0.35); color: var(--ok); }

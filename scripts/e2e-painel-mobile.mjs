@@ -103,6 +103,7 @@ try {
     const m = await medir(p);
     ok(m.sobra <= 0, "login sem rolagem lateral");
     ok(m.zoom.length === 0, "login: campos com 16px (iPhone não dá zoom)", m.zoom.join(", "));
+    await p.waitForTimeout(2000); // a entrada animada do login (GSAP) termina antes de medir o contraste
     const av = await axe(p);
     ok(av.length === 0, "login: sem falhas graves de acessibilidade", av.join("\n         "));
     await p.fill('input[name="email"]', env.ADMIN_EMAIL);

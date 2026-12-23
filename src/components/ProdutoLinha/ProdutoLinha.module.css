@@ -7,12 +7,12 @@
 .topo { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
 .nome { margin: 0; font-family: var(--font-title); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.005em; line-height: 1.25; overflow-wrap: anywhere; }
 .cat { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); }
-.aviso { font-size: 0.82rem; font-weight: 600; color: #1c6b3e; }
+.aviso { font-size: 0.82rem; font-weight: 600; color: var(--ok); }
 
 .lapis { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
-.lapis:hover { background: var(--gold-fill); border-color: #b8913d; color: var(--on-gold); }
-.lixeira { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: #9a2222; cursor: pointer; }
-.lixeira:hover:not(:disabled) { background: rgba(180, 40, 40, 0.07); border-color: rgba(180, 40, 40, 0.4); }
+.lapis:hover { background: var(--gold-fill); border-color: var(--gold-borda); color: var(--on-gold); }
+.lixeira { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: var(--erro); cursor: pointer; }
+.lixeira:hover:not(:disabled) { background: rgba(var(--erro-rgb), 0.07); border-color: rgba(var(--erro-rgb), 0.4); }
 .saindo { opacity: 0.45; pointer-events: none; }
 /* No celular os dois botões ficam um embaixo do outro, para o nome não espremer */
 @media (max-width: 699px) { .lado { flex-direction: column; align-items: flex-end; gap: 0.5rem; grid-row: 1 / span 2; } .tamanhos { grid-column: 2; } }
@@ -25,7 +25,7 @@
 .preco s { font-weight: 500; color: var(--muted); margin-right: 0.3rem; }
 .consulta { color: var(--muted); }
 .estoque { color: var(--muted); font-variant-numeric: tabular-nums; }
-.zerado { color: #9a2222; font-weight: 600; }
+.zerado { color: var(--erro); font-weight: 600; }
 
 @media (min-width: 900px) {
   .linha { grid-template-columns: 76px minmax(220px, 1fr) minmax(0, 1.7fr) auto; align-items: center; }
@@ -52,9 +52,9 @@
 .input:hover { border-color: rgba(var(--ink-rgb), 0.3); }
 .input:focus-visible { outline: none; border-color: var(--gold-fill); box-shadow: 0 0 0 1px var(--gold-fill); }
 .input::placeholder { color: rgba(var(--ink-rgb), 0.4); }
-.erroCampo { border-color: #b02a2a; background: rgba(180, 40, 40, 0.06); }
+.erroCampo { border-color: var(--erro-borda); background: rgba(var(--erro-rgb), 0.06); }
 .mostrar { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer; font-weight: 500; }
-.mostrar input { width: 20px; height: 20px; accent-color: #a5802f; }
+.mostrar input { width: 20px; height: 20px; accent-color: var(--gold-check); }
 
 .lista { display: flex; flex-direction: column; gap: 0.9rem; }
 .edTam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
@@ -74,7 +74,7 @@
 .extras { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; }
 .link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 0.88rem; font-weight: 600; color: var(--gold); background: none; border: 0; cursor: pointer; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.erro { margin: 0; font-size: 0.88rem; font-weight: 600; color: #9a2222; }
+.erro { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--erro); }
 
 /* Celular: o cartão sobe da base da tela, na largura toda */
 @media (max-width: 699px) {

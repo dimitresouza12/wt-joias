@@ -10,9 +10,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 /**
- * Tema do painel do lojista: fundo "gelo" (cinza azulado muito claro), cartões brancos e o ouro da marca só nos destaques.
- * As variáveis são redefinidas só aqui dentro, então a loja continua champagne.
+ * Tema do painel do lojista, em dois modos: claro (fundo "gelo", cartões brancos) e escuro (preto quente, texto champagne).
+ * O ouro da marca fica nos destaques nos dois. As variáveis são redefinidas só aqui dentro, então a loja continua champagne.
  */
-export default function PainelTema({ children }: { children: React.ReactNode }) {
-  return <div className={`${jakarta.variable} ${styles.tema}`}>{children}</div>;
+export default function PainelTema({ tema = "claro", children }: { tema?: "claro" | "escuro"; children: React.ReactNode }) {
+  return <div className={`${jakarta.variable} ${styles.tema}`} data-tema={tema}>{children}</div>;
 }

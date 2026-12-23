@@ -64,7 +64,7 @@
   place-items: center;
   border-radius: var(--radius-sm);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 0.74rem;
   font-style: normal;
   font-weight: 600;
@@ -80,7 +80,7 @@
 
 .usuario { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; margin-bottom: 0.2rem; border-radius: var(--radius); }
 .usuario:hover { background: rgba(var(--ink-rgb), 0.05); }
-.avatar { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.86rem; font-weight: 600; }
+.avatar { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 0.86rem; font-weight: 600; }
 .usuarioTexto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .usuarioTexto b { font-size: 0.88rem; color: var(--ink); font-weight: 600; }
 .usuarioTexto small { font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -133,7 +133,7 @@
 }
 
 /* Link para pular direto ao conteúdo (leitor de tela e teclado) */
-.pular { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.7rem 1rem; border-radius: var(--radius); background: var(--ink); color: #fff; font-weight: 600; }
+.pular { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.7rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); font-weight: 600; }
 .pular:focus { top: 0.5rem; }
 
 .topoLogo { display: grid; place-items: center; width: 44px; min-width: 44px; flex-shrink: 0; height: 44px; margin-left: -0.4rem; border-radius: 50%; }
@@ -173,7 +173,7 @@
 
 .abaAtiva { color: var(--ink); font-weight: 600; background: rgba(var(--ink-rgb), 0.06); }
 .abaIcone { position: relative; display: grid; place-items: center; }
-.abaBadge { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-size: 0.68rem; font-style: normal; font-weight: 600; }
+.abaBadge { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--ink); color: var(--on-ink); font-size: 0.68rem; font-style: normal; font-weight: 600; }
 
 .fab {
   display: flex;
@@ -186,7 +186,7 @@
   margin: -1.1rem auto 0;
   border-radius: 50%;
   background: var(--gold-fill);
-  border: 1px solid #b8913d;
+  border: 1px solid var(--gold-borda);
   color: var(--on-gold);
   font-size: 0.68rem;
   font-weight: 700;

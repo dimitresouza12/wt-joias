@@ -46,7 +46,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
 .input:focus-visible { outline: none; border-color: var(--gold-fill); box-shadow: 0 0 0 1px var(--gold-fill); }
 
 .check { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; font-size: 0.94rem; cursor: pointer; }
-.check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #a5802f; }
+.check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--gold-check); }
 
 .fotos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .foto { position: relative; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
@@ -74,20 +74,20 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
 
 .espec { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 0.5rem; }
 
-.remover { min-height: 44px; padding: 0 0.9rem; background: var(--surface); border: 1px solid rgba(180, 40, 40, 0.4); color: #9a2222; border-radius: var(--radius); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-.remover:hover { background: rgba(180, 40, 40, 0.07); }
+.remover { min-height: 44px; padding: 0 0.9rem; background: var(--surface); border: 1px solid rgba(var(--erro-rgb), 0.4); color: var(--erro); border-radius: var(--radius); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.remover:hover { background: rgba(var(--erro-rgb), 0.07); }
 
 .botaoSec { align-self: flex-start; min-height: 44px; padding: 0 1.05rem; background: var(--surface); border: 1px solid var(--border-strong); color: var(--ink); border-radius: var(--radius); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); }
 .botaoSec:hover { background: var(--surface2); }
 
-.erro { margin: 0; color: #9a2222; font-size: 0.9rem; }
+.erro { margin: 0; color: var(--erro); font-size: 0.9rem; }
 
-.salvar { width: 100%; min-height: 50px; background: var(--gold-fill); color: var(--on-gold); border: 1px solid #b8913d; border-radius: var(--radius); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease; }
-.salvar:hover { background: #bf9843; }
+.salvar { width: 100%; min-height: 50px; background: var(--gold-fill); color: var(--on-gold); border: 1px solid var(--gold-borda); border-radius: var(--radius); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s ease; }
+.salvar:hover { background: var(--gold-hover); }
 
 .perigo { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
-.excluir { min-height: 44px; padding: 0 1.05rem; background: var(--surface); border: 1px solid rgba(180, 40, 40, 0.4); color: #9a2222; border-radius: var(--radius); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
-.excluir:hover { background: rgba(180, 40, 40, 0.07); }
+.excluir { min-height: 44px; padding: 0 1.05rem; background: var(--surface); border: 1px solid rgba(var(--erro-rgb), 0.4); color: var(--erro); border-radius: var(--radius); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.excluir:hover { background: rgba(var(--erro-rgb), 0.07); }
 
 /* ── Prévia ao lado do formulário ── */
 .layout { display: grid; grid-template-columns: 1fr; gap: 1.2rem; align-items: start; }

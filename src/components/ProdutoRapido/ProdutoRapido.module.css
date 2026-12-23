@@ -28,9 +28,9 @@
 }
 .botaoFoto b { font-size: 1rem; }
 .botaoFoto small { font-size: 0.8rem; color: var(--muted); }
-.camera { background: var(--gold-fill); border: 1px solid #b8913d; color: var(--on-gold); }
+.camera { background: var(--gold-fill); border: 1px solid var(--gold-borda); color: var(--on-gold); }
 .camera small { color: rgba(22, 19, 15, 0.75); }
-.botaoFoto:focus-within { outline: 3px solid #7a5a14; outline-offset: 2px; }
+.botaoFoto:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
 .botaoFoto:active { transform: scale(0.98); }
 .arquivo { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 
@@ -46,8 +46,8 @@
 .campo > span { font-size: 0.85rem; font-weight: 700; color: rgba(var(--ink-rgb), 0.85); }
 .input { width: 100%; min-height: 52px; padding: 0.7rem 0.9rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--ink); font: inherit; font-size: 1.0625rem; }
 textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
-.erro { border-color: #b02a2a; background: rgba(180, 40, 40, 0.06); }
-.msgErro { color: #9a2222; font-size: 0.85rem; font-weight: 600; }
+.erro { border-color: var(--erro-borda); background: rgba(var(--erro-rgb), 0.06); }
+.msgErro { color: var(--erro); font-size: 0.85rem; font-weight: 600; }
 .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; align-items: start; }
 @media (max-width: 399px) { .dois { grid-template-columns: 1fr; } }
 
@@ -61,11 +61,11 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.45; }
 .mais summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--gold); }
 .mais[open] summary { margin-bottom: 0.5rem; }
 .check { display: flex; align-items: center; gap: 0.8rem; min-height: 52px; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
-.check input { width: 26px; height: 26px; accent-color: #7a5a14; flex-shrink: 0; }
+.check input { width: 26px; height: 26px; accent-color: var(--gold); flex-shrink: 0; }
 
 /* Botão fixo: sempre ao alcance do polegar, acima da barra de abas */
 .barra { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 20; padding: 0.5rem 0 0.3rem; background: var(--bg); }
 @media (min-width: 1024px) { .barra { bottom: 0.5rem; } }
-.publicar { width: 100%; min-height: 56px; border-radius: var(--radius); background: var(--gold-fill); border: 1px solid #b8913d; color: var(--on-gold); font-size: 1.05rem; font-weight: 700; }
+.publicar { width: 100%; min-height: 56px; border-radius: var(--radius); background: var(--gold-fill); border: 1px solid var(--gold-borda); color: var(--on-gold); font-size: 1.05rem; font-weight: 700; }
 .publicar:disabled { opacity: 0.5; cursor: not-allowed; }
 .publicar:active:not(:disabled) { transform: scale(0.99); }
